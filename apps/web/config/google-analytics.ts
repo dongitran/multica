@@ -92,6 +92,7 @@ const WORKSPACE_SECTIONS = new Set([
   "squads",
   "usage",
   "views",
+  "dependencies",
 ]);
 
 /**

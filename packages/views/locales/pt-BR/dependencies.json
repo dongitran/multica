@@ -1,0 +1,35 @@
+{
+  "title": "Dependências",
+  "show_finished": "Mostrar concluídas",
+  "truncated": "Este espaço de trabalho tem vínculos demais para mostrar todos.",
+  "zoom": {
+    "in": "Aumentar zoom",
+    "out": "Diminuir zoom",
+    "fit": "Ajustar à largura"
+  },
+  "state": {
+    "running": "Em andamento",
+    "ready": "Pronta",
+    "waiting_one": "Aguarda {{count}} tarefa",
+    "waiting_other": "Aguarda {{count}} tarefas"
+  },
+  "chain": {
+    "title": "Começa em {{roots}}",
+    "done": "{{done}} de {{total}} concluídas",
+    "running": "{{count}} em andamento",
+    "ready": "{{count}} prontas",
+    "waiting": "{{count}} aguardando"
+  },
+  "empty": {
+    "title": "Nenhuma tarefa aguardando",
+    "body": "Use “Aguardar outra tarefa” em uma tarefa, ou divida as subtarefas em etapas, para ver a cadeia aqui."
+  },
+  "finished": {
+    "title": "Todas as cadeias foram concluídas",
+    "body": "Ative “Mostrar concluídas” para revê-las."
+  },
+  "error": {
+    "title": "Não foi possível carregar as dependências",
+    "retry": "Tentar novamente"
+  }
+}

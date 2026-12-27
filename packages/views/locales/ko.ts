@@ -21,6 +21,7 @@ import koChat from "./ko/chat.json";
 import koModals from "./ko/modals.json";
 import koRuntimes from "./ko/runtimes.json";
 import koLayout from "./ko/layout.json";
+import koDependencies from "./ko/dependencies.json";
 import koUsage from "./ko/usage.json";
 import koUi from "./ko/ui.json";
 import koSquads from "./ko/squads.json";
@@ -49,6 +50,7 @@ const resources: LocaleResources = {
   modals: koModals,
   runtimes: koRuntimes,
   layout: koLayout,
+  dependencies: koDependencies,
   usage: koUsage,
   ui: koUi,
   squads: koSquads,

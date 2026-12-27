@@ -21,6 +21,7 @@ import enChat from "./en/chat.json";
 import enModals from "./en/modals.json";
 import enRuntimes from "./en/runtimes.json";
 import enLayout from "./en/layout.json";
+import enDependencies from "./en/dependencies.json";
 import enUsage from "./en/usage.json";
 import enUi from "./en/ui.json";
 import enSquads from "./en/squads.json";
@@ -49,6 +50,7 @@ const resources: LocaleResources = {
   modals: enModals,
   runtimes: enRuntimes,
   layout: enLayout,
+  dependencies: enDependencies,
   usage: enUsage,
   ui: enUi,
   squads: enSquads,

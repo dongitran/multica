@@ -21,6 +21,7 @@ import jaChat from "./ja/chat.json";
 import jaModals from "./ja/modals.json";
 import jaRuntimes from "./ja/runtimes.json";
 import jaLayout from "./ja/layout.json";
+import jaDependencies from "./ja/dependencies.json";
 import jaUsage from "./ja/usage.json";
 import jaUi from "./ja/ui.json";
 import jaSquads from "./ja/squads.json";
@@ -49,6 +50,7 @@ const resources: LocaleResources = {
   modals: jaModals,
   runtimes: jaRuntimes,
   layout: jaLayout,
+  dependencies: jaDependencies,
   usage: jaUsage,
   ui: jaUi,
   squads: jaSquads,

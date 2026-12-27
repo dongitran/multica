@@ -222,6 +222,8 @@ Choose **Wait for another task** to add a blocker that must end before this issu
 - Full lists, tables, boards and swimlanes show **Waiting on issues** when an unfinished issue has open prerequisites and its status allows automatic starts. Hover over the label to see the prerequisites and what happens when they end.
 - Use the **Relationships → Blocked** filter (or `multica issue list --blocked`) to find all unfinished issues with open prerequisites, including those in parked statuses. Blockers in private projects or projects a guest cannot see are counted as restricted prerequisites without revealing their titles.
 
+**Dependencies** in the Work panel draws every chain of waits in the workspace from top to bottom: blockers above, the work they hold up below. Each card shows whether the issue is being worked on, is ready to start or how many issues it still waits for; hover or focus a card to trace its chain. Finished chains are hidden until you turn on **Show finished**.
+
 ### Mark as duplicate
 
 When the same thing was filed twice, open the extra issue and choose **Mark as duplicate** from the status menu, from **Relations** in the issue actions menu, or from the sidebar's **Relations** menu, then pick the original. The picker suggests issues with a similar title and issues you viewed recently.

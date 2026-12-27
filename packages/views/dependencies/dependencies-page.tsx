@@ -1,0 +1,86 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { useWorkspaceId } from "@multica/core/hooks";
+import { Button } from "@multica/ui/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@multica/ui/components/ui/empty";
+import { Skeleton } from "@multica/ui/components/ui/skeleton";
+import { Network } from "@multica/ui/icons";
+import { useT } from "../i18n";
+import { CollectionPageHeader } from "../layout/collection-page";
+import { DependenciesToolbar } from "./dependencies-toolbar";
+import { DependencyChain } from "./dependency-chain";
+import { isFinished } from "./model";
+import { useChains } from "./use-chains";
+import { useWidth } from "./use-width";
+
+function Notice({ title, body, children }: { title: string; body?: string; children?: ReactNode }) {
+  return (
+    <Empty className="h-full">
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        {body && <EmptyDescription>{body}</EmptyDescription>}
+      </EmptyHeader>
+      {children && <EmptyContent>{children}</EmptyContent>}
+    </Empty>
+  );
+}
+
+function Chains({ wsId, showFinished, zoom }: { wsId: string; showFinished: boolean; zoom: number | null }) {
+  const { t } = useT("dependencies");
+  const { chains, truncated, isPending, isError, retry } = useChains(wsId);
+  const { ref, width } = useWidth();
+  const shown = showFinished ? chains : chains.filter((chain) => !isFinished(chain));
+
+  if (isPending) return <Skeleton className="m-4 h-64" />;
+  if (isError) {
+    return (
+      <Notice title={t(($) => $.error.title)}>
+        <Button variant="outline" size="sm" onClick={retry}>
+          {t(($) => $.error.retry)}
+        </Button>
+      </Notice>
+    );
+  }
+  if (chains.length === 0) return <Notice title={t(($) => $.empty.title)} body={t(($) => $.empty.body)} />;
+  if (shown.length === 0) {
+    return <Notice title={t(($) => $.finished.title)} body={t(($) => $.finished.body)} />;
+  }
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      {truncated && <p role="status" className="text-caption text-warning">{t(($) => $.truncated)}</p>}
+      <div ref={ref} className="flex flex-col gap-4">
+        {shown.map((chain) => (
+          <DependencyChain key={chain.id} wsId={wsId} chain={chain} zoom={zoom} width={width} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Every chain of waits in the workspace, blockers above what they hold up. */
+export function DependenciesPage() {
+  const { t } = useT("dependencies");
+  const wsId = useWorkspaceId();
+  const [showFinished, setShowFinished] = useState(false);
+  const [zoom, setZoom] = useState<number | null>(null);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <CollectionPageHeader
+        icon={Network}
+        title={t(($) => $.title)}
+        actions={
+          <DependenciesToolbar
+            showFinished={showFinished}
+            onShowFinishedChange={setShowFinished}
+            zoom={zoom}
+            onZoomChange={setZoom}
+          />
+        }
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <Chains key={wsId} wsId={wsId} showFinished={showFinished} zoom={zoom} />
+      </div>
+    </div>
+  );
+}
