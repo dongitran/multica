@@ -3,16 +3,18 @@ package handler
 import (
 	"context"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/multica-ai/multica/server/internal/service"
 	"github.com/multica-ai/multica/server/internal/testutil"
 )
 
-func dependencyGraphAs(t *testing.T, userID string) IssueDependencyGraphResponse {
+func dependencyGraphAs(t *testing.T, userID string, query ...string) IssueDependencyGraphResponse {
 	t.Helper()
 	var graph IssueDependencyGraphResponse
-	req := asUser(newRequest(http.MethodGet, "/api/issues/dependency-graph?workspace_id="+testWorkspaceID, nil), userID)
+	path := "/api/issues/dependency-graph?workspace_id=" + testWorkspaceID + strings.Join(query, "")
+	req := asUser(newRequest(http.MethodGet, path, nil), userID)
 	testutil.Call(t, testHandler.GetIssueDependencyGraph, req).Want(http.StatusOK).JSON(&graph)
 	return graph
 }
@@ -61,6 +63,35 @@ func TestIssueDependencyGraphManualAndStageEdges(t *testing.T) {
 	for _, id := range []string{unrelated.ID, parent.ID} {
 		if _, ok := nodes[id]; ok {
 			t.Fatalf("issue without a wait is in the graph: %+v", nodes[id])
+		}
+	}
+}
+
+func TestIssueDependencyGraphLeavesOutFinishedWaits(t *testing.T) {
+	root := blockerTestIssue(t, map[string]any{"status": "done"})
+	finished := blockerTestIssue(t, map[string]any{"status": "done", "blocked_by": []string{root.ID}})
+	open := blockerTestIssue(t, map[string]any{"status": "in_review", "blocked_by": []string{finished.ID}})
+	dropped := blockerTestIssue(t, map[string]any{"status": "cancelled", "blocked_by": []string{open.ID}})
+
+	graph := dependencyGraphAs(t, testUserID)
+	nodes := dependencyNodes(graph)
+	// The open issue stays, with the finished blocker that explains why it is free.
+	if got := dependencyVia(graph, open.ID, finished.ID); got != "manual" {
+		t.Fatalf("open issue lost its blocker: %q", got)
+	}
+	if !nodes[finished.ID].Closed {
+		t.Fatalf("finished blocker not marked closed: %+v", nodes[finished.ID])
+	}
+	for _, id := range []string{root.ID, dropped.ID} {
+		if _, ok := nodes[id]; ok {
+			t.Fatalf("history is in the default graph: %+v", nodes[id])
+		}
+	}
+
+	all := dependencyGraphAs(t, testUserID, "&include_closed=true")
+	for _, wait := range [][2]string{{finished.ID, root.ID}, {open.ID, finished.ID}, {dropped.ID, open.ID}} {
+		if got := dependencyVia(all, wait[0], wait[1]); got != "manual" {
+			t.Fatalf("include_closed lost a wait: %v", wait)
 		}
 	}
 }

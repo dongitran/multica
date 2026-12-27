@@ -7,7 +7,7 @@ import type { DependencyGraph } from "@multica/core/api/dependency-graph";
 import { NavigationProvider, type NavigationAdapter } from "../navigation";
 import { renderWithI18n } from "../test/i18n";
 import { DependenciesPage } from "./dependencies-page";
-import { sampleGraph } from "./test-graph";
+import { node, sampleGraph } from "./test-graph";
 
 vi.mock("../common/actor-avatar", () => ({ ActorAvatar: () => null }));
 vi.mock("@multica/core/hooks", async (importOriginal) => ({
@@ -58,27 +58,34 @@ describe("DependenciesPage", () => {
     } as unknown as ApiClient);
   });
 
-  it("shows each unfinished chain with where every task stands", async () => {
+  it("shows only unfinished tasks, with where each of them stands", async () => {
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Starts at MUL-1" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Starts at MUL-2" })).toBeInTheDocument();
     await waitFor(() => expect(card("MUL-2")).toHaveAttribute("data-state", "running"));
-    expect(card("MUL-1")).toHaveAttribute("data-state", "done");
     expect(within(card("MUL-4")).getByText("Waiting for 2 tasks")).toBeInTheDocument();
-    expect(screen.getByText("1 of 4 done · 1 working · 2 waiting")).toBeInTheDocument();
+    expect(screen.getByText("3 open · 1 working · 2 waiting")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^MUL-3, Task MUL-3/ })).toHaveAttribute("href", "/acme/issues/MUL-3");
-    expect(screen.queryByTestId("dependency-task-MUL-9")).not.toBeInTheDocument();
+    for (const finished of ["MUL-1", "MUL-8", "MUL-9"]) {
+      expect(screen.queryByTestId(`dependency-task-${finished}`)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(getIssueDependencyGraph).toHaveBeenLastCalledWith(expect.objectContaining({ includeClosed: false }));
   });
 
-  it("brings finished chains back on request", async () => {
+  it("brings finished tasks and progress back on request", async () => {
     renderPage();
-    await screen.findByRole("heading", { name: "Starts at MUL-1" });
+    await screen.findByRole("heading", { name: "Starts at MUL-2" });
     fireEvent.click(screen.getByRole("switch", { name: "Show finished" }));
-    expect(screen.getByRole("heading", { name: "Starts at MUL-8" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Starts at MUL-8" })).toBeInTheDocument();
+    expect(card("MUL-1")).toHaveAttribute("data-state", "done");
+    expect(screen.getByText("1 of 4 done · 1 working · 2 waiting")).toBeInTheDocument();
+    expect(getIssueDependencyGraph).toHaveBeenLastCalledWith(expect.objectContaining({ includeClosed: true }));
   });
 
   it("dims everything outside the traced task's own path", async () => {
     getIssueDependencyGraph.mockResolvedValue({
-      ...sampleGraph,
+      truncated: false,
+      nodes: ["MUL-1", "MUL-2", "MUL-3", "MUL-4"].map((identifier) => node(identifier)),
       edges: [
         { issue_id: "MUL-2", blocker_issue_id: "MUL-1", via: "manual" },
         { issue_id: "MUL-3", blocker_issue_id: "MUL-1", via: "manual" },
@@ -105,6 +112,6 @@ describe("DependenciesPage", () => {
     getIssueDependencyGraph.mockRejectedValueOnce(new Error("offline"));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { name: "Starts at MUL-1" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Starts at MUL-2" })).toBeInTheDocument();
   });
 });

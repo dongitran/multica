@@ -61,6 +61,7 @@ import { shouldOpenRowMenu, useRowMenu } from "../../common/point-menu";
 import { useT } from "../../i18n";
 import { PANEL_ROW_CLASS, PanelCount, PanelDisclosure, PanelLink, PanelList, PanelSection, isPathWithin, panelRowAnchor, panelRowStateClass } from "../panel-nav";
 import { useDragClickGuard } from "../use-drag-click-guard";
+import { DependenciesLink } from "./dependencies-link";
 import { SECTION_SETTINGS_REVEAL_CLASS, ViewsSectionSettings } from "./sidebar-settings";
 import { SidebarIssueList, TREE_ROW_BUTTON_CLASS, TreeRow } from "./sidebar-tree";
 
@@ -205,6 +206,7 @@ export function ViewsSection({
         </SortableContext>
       </DndContext>
       <PanelList className="mt-px">
+        <DependenciesLink pathname={pathname} />
         <PanelLink
           href={p.views()}
           icon={<span className="size-4" aria-hidden />}

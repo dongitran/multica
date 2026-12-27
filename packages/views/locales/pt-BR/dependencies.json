@@ -15,6 +15,7 @@
   },
   "chain": {
     "title": "Começa em {{roots}}",
+    "open": "Abertas: {{count}}",
     "done": "{{done}} de {{total}} concluídas",
     "running": "{{count}} em andamento",
     "ready": "{{count}} prontas",
@@ -23,10 +24,6 @@
   "empty": {
     "title": "Nenhuma tarefa aguardando",
     "body": "Use “Aguardar outra tarefa” em uma tarefa, ou divida as subtarefas em etapas, para ver a cadeia aqui."
-  },
-  "finished": {
-    "title": "Todas as cadeias foram concluídas",
-    "body": "Ative “Mostrar concluídas” para revê-las."
   },
   "error": {
     "title": "Não foi possível carregar as dependências",

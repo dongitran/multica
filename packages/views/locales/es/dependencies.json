@@ -15,6 +15,7 @@
   },
   "chain": {
     "title": "Empieza en {{roots}}",
+    "open": "Abiertas: {{count}}",
     "done": "{{done}} de {{total}} terminadas",
     "running": "{{count}} en curso",
     "ready": "{{count}} listas",
@@ -23,10 +24,6 @@
   "empty": {
     "title": "No hay tareas en espera",
     "body": "Usa «Esperar a otra tarea» en una tarea, o reparte las subtareas en etapas, para ver la cadena aquí."
-  },
-  "finished": {
-    "title": "Todas las cadenas están terminadas",
-    "body": "Activa «Mostrar terminadas» para revisarlas."
   },
   "error": {
     "title": "No se pudieron cargar las dependencias",

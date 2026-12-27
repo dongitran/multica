@@ -159,6 +159,12 @@ function countTasks(tasks: readonly ChainTask[]): ChainCounts {
 
 const byIdentifier = new Intl.Collator(undefined, { numeric: true }).compare;
 
+/** Identifiers of the tasks that wait for no other task in `edges`. */
+function rootsOf(tasks: readonly ChainTask[], edges: readonly DependencyEdge[]): string[] {
+  const waiting = new Set(edges.map((edge) => edge.issue_id));
+  return tasks.filter((task) => !waiting.has(task.node.id)).map((task) => task.node.identifier);
+}
+
 function toChain(
   nodes: DependencyNode[],
   edges: DependencyEdge[],
@@ -166,15 +172,13 @@ function toChain(
   statuses: StatusLookup,
 ): Chain {
   const sorted = [...nodes].sort((a, b) => byIdentifier(a.identifier, b.identifier));
-  const waiting = new Set(edges.map((edge) => edge.issue_id));
-  const roots = sorted.filter((node) => !waiting.has(node.id)).map((node) => node.identifier);
   const tasks = toTasks(sorted, edges, runningIds, statuses);
   return {
     id: sorted[0]?.id ?? "",
     tasks,
     edges,
     drawnEdges: reduceEdges(edges),
-    roots,
+    roots: rootsOf(tasks, edges),
     counts: countTasks(tasks),
   };
 }
@@ -208,6 +212,21 @@ export function buildChains(
     .sort(compareChains);
 }
 
-export function isFinished(chain: Chain): boolean {
-  return chain.counts.done === chain.counts.total;
+/**
+ * The chain with its finished tasks and their waits left out, or null when
+ * nothing is left. A task whose blockers have all finished stays, at the top.
+ */
+export function withoutFinished(chain: Chain): Chain | null {
+  const tasks = chain.tasks.filter((task) => task.state !== "done");
+  if (tasks.length === 0) return null;
+  const open = new Set(tasks.map((task) => task.node.id));
+  const edges = chain.edges.filter((edge) => open.has(edge.issue_id) && open.has(edge.blocker_issue_id));
+  return {
+    ...chain,
+    tasks,
+    edges,
+    drawnEdges: reduceEdges(edges),
+    roots: rootsOf(tasks, edges),
+    counts: countTasks(tasks),
+  };
 }
