@@ -7,7 +7,7 @@ import type { DependencyGraph } from "@multica/core/api/dependency-graph";
 import { NavigationProvider, type NavigationAdapter } from "../navigation";
 import { renderWithI18n } from "../test/i18n";
 import { DependenciesPage } from "./dependencies-page";
-import { node, sampleGraph } from "./test-graph";
+import { node, sampleGraph, waits } from "./test-graph";
 
 vi.mock("../common/actor-avatar", () => ({ ActorAvatar: () => null }));
 vi.mock("@multica/core/hooks", async (importOriginal) => ({
@@ -47,6 +47,7 @@ function renderPage() {
 }
 
 const card = (identifier: string) => screen.getByTestId(`dependency-task-${identifier}`);
+const drawn = (identifier: string) => screen.findByTestId(`dependency-task-${identifier}`);
 
 describe("DependenciesPage", () => {
   beforeEach(() => {
@@ -60,7 +61,7 @@ describe("DependenciesPage", () => {
 
   it("shows only unfinished tasks, with where each of them stands", async () => {
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Starts at MUL-2" })).toBeInTheDocument();
+    await drawn("MUL-2");
     await waitFor(() => expect(card("MUL-2")).toHaveAttribute("data-state", "running"));
     expect(within(card("MUL-4")).getByText("Waiting for 2 tasks")).toBeInTheDocument();
     expect(screen.getByText("3 open · 1 working · 2 waiting")).toBeInTheDocument();
@@ -74,12 +75,27 @@ describe("DependenciesPage", () => {
 
   it("brings finished tasks and progress back on request", async () => {
     renderPage();
-    await screen.findByRole("heading", { name: "Starts at MUL-2" });
+    await drawn("MUL-2");
     fireEvent.click(screen.getByRole("switch", { name: "Show finished" }));
-    expect(await screen.findByRole("heading", { name: "Starts at MUL-8" })).toBeInTheDocument();
+    expect(await drawn("MUL-8")).toHaveAttribute("data-state", "done");
     expect(card("MUL-1")).toHaveAttribute("data-state", "done");
-    expect(screen.getByText("1 of 4 done · 1 working · 2 waiting")).toBeInTheDocument();
+    expect(screen.getByText("3 of 6 done · 1 working · 2 waiting")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Dependencies" })).toHaveAttribute("aria-valuenow", "50");
     expect(getIssueDependencyGraph).toHaveBeenLastCalledWith(expect.objectContaining({ includeClosed: true }));
+  });
+
+  it("puts unrelated waits on one diagram without saying where each starts", async () => {
+    getIssueDependencyGraph.mockResolvedValue({
+      truncated: false,
+      nodes: ["MUL-1", "MUL-2", "MUL-5", "MUL-6"].map((identifier) => node(identifier)),
+      edges: [waits("MUL-2", "MUL-1"), waits("MUL-6", "MUL-5")],
+    });
+    renderPage();
+    await drawn("MUL-6");
+    expect(await screen.findByText("4 open · 1 working · 2 ready · 1 waiting")).toBeInTheDocument();
+    expect(screen.queryByText(/Starts at/)).not.toBeInTheDocument();
+    expect(card("MUL-1").parentElement).toBe(card("MUL-5").parentElement);
+    expect(card("MUL-5").style.top).toBe(card("MUL-1").style.top);
   });
 
   it("dims everything outside the traced task's own path", async () => {
@@ -112,6 +128,6 @@ describe("DependenciesPage", () => {
     getIssueDependencyGraph.mockRejectedValueOnce(new Error("offline"));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { name: "Starts at MUL-2" })).toBeInTheDocument();
+    expect(await drawn("MUL-2")).toBeInTheDocument();
   });
 });

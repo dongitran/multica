@@ -9,9 +9,9 @@ import { Network } from "@multica/ui/icons";
 import { useT } from "../i18n";
 import { CollectionPageHeader } from "../layout/collection-page";
 import { DependenciesToolbar } from "./dependencies-toolbar";
-import { DependencyChain } from "./dependency-chain";
+import { DependencyDiagram } from "./dependency-diagram";
 import { withoutFinished } from "./model";
-import { useChains } from "./use-chains";
+import { useDiagram } from "./use-diagram";
 import { useWidth } from "./use-width";
 
 function Notice({ title, body, children }: { title: string; body?: string; children?: ReactNode }) {
@@ -26,13 +26,13 @@ function Notice({ title, body, children }: { title: string; body?: string; child
   );
 }
 
-function Chains({ wsId, showFinished, zoom }: { wsId: string; showFinished: boolean; zoom: number | null }) {
+function Waits({ wsId, showFinished, zoom }: { wsId: string; showFinished: boolean; zoom: number | null }) {
   const { t } = useT("dependencies");
-  const { chains, includesClosed, truncated, isPending, isError, retry } = useChains(wsId, showFinished);
+  const { diagram, includesClosed, truncated, isPending, isError, retry } = useDiagram(wsId, showFinished);
   const { ref, width } = useWidth();
   const shown = useMemo(
-    () => (includesClosed ? chains : chains.map(withoutFinished).filter((chain) => chain !== null)),
-    [chains, includesClosed],
+    () => (diagram && !includesClosed ? withoutFinished(diagram) : diagram),
+    [diagram, includesClosed],
   );
 
   if (isPending) return <Skeleton className="m-4 h-64" />;
@@ -45,27 +45,20 @@ function Chains({ wsId, showFinished, zoom }: { wsId: string; showFinished: bool
       </Notice>
     );
   }
-  if (shown.length === 0) return <Notice title={t(($) => $.empty.title)} body={t(($) => $.empty.body)} />;
+  if (!shown || shown.tasks.length === 0) {
+    return <Notice title={t(($) => $.empty.title)} body={t(($) => $.empty.body)} />;
+  }
   return (
     <div className="flex flex-col gap-4 p-4">
       {truncated && <p role="status" className="text-caption text-warning">{t(($) => $.truncated)}</p>}
-      <div ref={ref} className="flex flex-col gap-4">
-        {shown.map((chain) => (
-          <DependencyChain
-            key={chain.id}
-            wsId={wsId}
-            chain={chain}
-            showFinished={includesClosed}
-            zoom={zoom}
-            width={width}
-          />
-        ))}
+      <div ref={ref}>
+        <DependencyDiagram wsId={wsId} diagram={shown} showFinished={includesClosed} zoom={zoom} width={width} />
       </div>
     </div>
   );
 }
 
-/** Every chain of waits in the workspace, blockers above what they hold up. */
+/** Every wait in the workspace on one diagram, blockers above what they hold up. */
 export function DependenciesPage() {
   const { t } = useT("dependencies");
   const wsId = useWorkspaceId();
@@ -86,7 +79,7 @@ export function DependenciesPage() {
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <Chains key={wsId} wsId={wsId} showFinished={showFinished} zoom={zoom} />
+        <Waits key={wsId} wsId={wsId} showFinished={showFinished} zoom={zoom} />
       </div>
     </div>
   );

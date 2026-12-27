@@ -12,8 +12,7 @@
     "ready": "可开始",
     "waiting_other": "等待 {{count}} 个任务"
   },
-  "chain": {
-    "title": "起点：{{roots}}",
+  "summary": {
     "open": "{{count}} 个未完成",
     "done": "已完成 {{done}}/{{total}}",
     "running": "{{count}} 个执行中",

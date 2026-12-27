@@ -1,5 +1,5 @@
 import { Graph, layout } from "@dagrejs/dagre";
-import type { Chain, ChainTask } from "./model";
+import type { Diagram, DiagramTask } from "./model";
 
 export const CARD_WIDTH = 240;
 export const CARD_HEIGHT = 80;
@@ -7,7 +7,7 @@ const COLUMN_GAP = 24;
 const ROW_GAP = 56;
 const PADDING = 16;
 
-export interface PlacedTask extends ChainTask {
+export interface PlacedTask extends DiagramTask {
   x: number;
   y: number;
 }
@@ -21,7 +21,7 @@ export interface PlacedEdge {
   cleared: boolean;
 }
 
-export interface ChainLayout {
+export interface DiagramLayout {
   tasks: PlacedTask[];
   edges: PlacedEdge[];
   width: number;
@@ -38,40 +38,45 @@ function curve(from: PlacedTask, to: PlacedTask): string {
   return `M${sx},${sy} C${sx},${sy + bend} ${tx},${ty - bend} ${tx},${ty}`;
 }
 
-/** Ranks a chain top to bottom: a task sits below everything it waits for. */
-export function layoutChain(chain: Chain): ChainLayout {
+/**
+ * Ranks the diagram top to bottom: what waits for nothing is on the first row,
+ * every other task one row below its lowest blocker. dagre ranks that way with
+ * its longest-path ranker when the waits it is given point upwards.
+ */
+export function layoutDiagram(diagram: Diagram): DiagramLayout {
   const graph = new Graph();
   graph.setGraph({
-    rankdir: "TB",
+    rankdir: "BT",
+    ranker: "longest-path",
     nodesep: COLUMN_GAP,
     ranksep: ROW_GAP,
     marginx: PADDING,
     marginy: PADDING,
   });
   graph.setDefaultEdgeLabel(() => ({}));
-  for (const task of chain.tasks) {
+  for (const task of diagram.tasks) {
     graph.setNode(task.node.id, { width: CARD_WIDTH, height: CARD_HEIGHT });
   }
   // Tasks are in identifier order. dagre places cards of one row in the reverse
   // of the order their edges were added, so add the highest identifiers first.
-  const order = new Map(chain.tasks.map((task, index) => [task.node.id, index]));
+  const order = new Map(diagram.tasks.map((task, index) => [task.node.id, index]));
   const position = (id: string) => order.get(id) ?? 0;
-  const edgesDescending = [...chain.drawnEdges].sort(
+  const edgesDescending = [...diagram.drawnEdges].sort(
     (a, b) =>
       position(b.issue_id) - position(a.issue_id) || position(b.blocker_issue_id) - position(a.blocker_issue_id),
   );
   for (const edge of edgesDescending) {
-    graph.setEdge(edge.blocker_issue_id, edge.issue_id);
+    graph.setEdge(edge.issue_id, edge.blocker_issue_id);
   }
   layout(graph);
 
   // dagre reports centres; cards are positioned by their top-left corner.
-  const tasks = chain.tasks.map((task) => {
+  const tasks = diagram.tasks.map((task) => {
     const at = graph.node(task.node.id);
     return { ...task, x: (at.x ?? 0) - CARD_WIDTH / 2, y: (at.y ?? 0) - CARD_HEIGHT / 2 };
   });
   const byId = new Map(tasks.map((task) => [task.node.id, task]));
-  const edges = chain.drawnEdges.flatMap((edge) => {
+  const edges = diagram.drawnEdges.flatMap((edge) => {
     const from = byId.get(edge.blocker_issue_id);
     const to = byId.get(edge.issue_id);
     if (!from || !to) return [];

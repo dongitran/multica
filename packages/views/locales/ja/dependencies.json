@@ -12,8 +12,7 @@
     "ready": "開始可能",
     "waiting_other": "{{count}} 件のタスクを待機中"
   },
-  "chain": {
-    "title": "起点：{{roots}}",
+  "summary": {
     "open": "未完了 {{count}} 件",
     "done": "{{total}} 件中 {{done}} 件完了",
     "running": "実行中 {{count}} 件",

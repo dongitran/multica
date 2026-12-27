@@ -15,8 +15,7 @@
     "waiting_many": "Ждёт {{count}} задач",
     "waiting_other": "Ждёт {{count}} задачи"
   },
-  "chain": {
-    "title": "Начало: {{roots}}",
+  "summary": {
     "open": "Открыто: {{count}}",
     "done": "Готово {{done}} из {{total}}",
     "running": "В работе: {{count}}",
