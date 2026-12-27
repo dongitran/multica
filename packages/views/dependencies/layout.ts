@@ -2,7 +2,7 @@ import { Graph, layout } from "@dagrejs/dagre";
 import type { Chain, ChainTask } from "./model";
 
 export const CARD_WIDTH = 240;
-export const CARD_HEIGHT = 92;
+export const CARD_HEIGHT = 80;
 const COLUMN_GAP = 24;
 const ROW_GAP = 56;
 const PADDING = 16;
@@ -52,7 +52,11 @@ export function layoutChain(chain: Chain): ChainLayout {
   for (const task of chain.tasks) {
     graph.setNode(task.node.id, { width: CARD_WIDTH, height: CARD_HEIGHT });
   }
-  for (const edge of chain.drawnEdges) {
+  // Tasks are in identifier order. dagre places siblings in the reverse of the
+  // order their edges were added, so add the highest identifier first.
+  const order = new Map(chain.tasks.map((task, index) => [task.node.id, index]));
+  const position = (id: string) => order.get(id) ?? 0;
+  for (const edge of [...chain.drawnEdges].sort((a, b) => position(b.issue_id) - position(a.issue_id))) {
     graph.setEdge(edge.blocker_issue_id, edge.issue_id);
   }
   layout(graph);

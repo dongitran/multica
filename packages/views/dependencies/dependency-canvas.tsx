@@ -32,8 +32,8 @@ function Edges({ layout, related }: { layout: ChainLayout; related: ReadonlySet<
     >
       <defs>
         {(["cleared", "pending"] as const).map((kind) => (
-          <marker key={kind} id={`${id}-${kind}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
-            <path d="M0,0 L8,4 L0,8 z" className={kind === "cleared" ? "fill-border" : "fill-muted-foreground"} />
+          <marker key={kind} id={`${id}-${kind}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" className={kind === "cleared" ? "fill-muted-foreground/40" : "fill-muted-foreground"} />
           </marker>
         ))}
       </defs>
@@ -48,7 +48,7 @@ function Edges({ layout, related }: { layout: ChainLayout; related: ReadonlySet<
           strokeDasharray={edge.cleared ? "4 4" : undefined}
           markerEnd={marker(edge)}
           className={cn(
-            edge.cleared ? "stroke-border" : "stroke-muted-foreground",
+            edge.cleared ? "stroke-muted-foreground/40" : "stroke-muted-foreground",
             related && !(related.has(edge.from) && related.has(edge.to)) && "opacity-20",
           )}
         />

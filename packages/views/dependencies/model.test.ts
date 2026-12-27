@@ -83,6 +83,24 @@ describe("layoutChain", () => {
     }
   });
 
+  it("orders sibling tasks left to right by identifier", () => {
+    const [fork] = buildChains(
+      {
+        nodes: ["MUL-1", "MUL-2", "MUL-3", "MUL-10"].map((id) => node(id)),
+        edges: [waits("MUL-10", "MUL-1"), waits("MUL-3", "MUL-1"), waits("MUL-2", "MUL-1")],
+        truncated: false,
+      },
+      new Set(),
+      statuses,
+    );
+    const placed = layoutChain(fork!).tasks.filter((task) => task.node.identifier !== "MUL-1");
+    expect(placed.sort((a, b) => a.x - b.x).map((task) => task.node.identifier)).toEqual([
+      "MUL-2",
+      "MUL-3",
+      "MUL-10",
+    ]);
+  });
+
   it("draws reduced edges and marks the ones a finished blocker cleared", () => {
     expect(layout.edges.map((edge) => [edge.id, edge.cleared])).toEqual([
       ["MUL-1->MUL-2", true],
