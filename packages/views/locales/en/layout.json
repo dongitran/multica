@@ -15,6 +15,7 @@
     "apps": "Apps",
     "settings": "Settings",
     "views": "Views",
+    "dependencies": "Dependencies",
     "docs": "Docs"
   },
   "tab": {

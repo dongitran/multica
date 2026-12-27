@@ -25,6 +25,7 @@ import type chat from "../locales/en/chat.json";
 import type modals from "../locales/en/modals.json";
 import type runtimes from "../locales/en/runtimes.json";
 import type layout from "../locales/en/layout.json";
+import type dependencies from "../locales/en/dependencies.json";
 import type usage from "../locales/en/usage.json";
 import type squads from "../locales/en/squads.json";
 import type billing from "../locales/en/billing.json";
@@ -67,6 +68,7 @@ declare global {
     modals: typeof modals;
     runtimes: typeof runtimes;
     layout: typeof layout;
+    dependencies: typeof dependencies;
     usage: typeof usage;
     squads: typeof squads;
     billing: typeof billing;

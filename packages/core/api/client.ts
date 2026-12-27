@@ -370,6 +370,7 @@ import type {
 import { type Logger, noopLogger } from "../logger";
 import { createRequestId, createSafeId } from "../utils";
 import { getCurrentSlug, getCurrentWsId } from "../platform/workspace-storage";
+import { DependencyGraphSchema, type DependencyGraph } from "./dependency-graph";
 import { parseWithFallback } from "./schema";
 import { getApiRequestObserver } from "./request-observer";
 import { ApiError, errorCode } from "./errors";
@@ -2748,6 +2749,21 @@ export class ApiClient {
       throw new Error("GET /api/issues/:id/tree returned a malformed response");
     }
     return tree;
+  }
+
+  async getIssueDependencyGraph(options?: {
+    signal?: AbortSignal;
+  }): Promise<DependencyGraph> {
+    const endpoint = "GET /api/issues/dependency-graph";
+    const raw = await this.fetch<unknown>(
+      "/api/issues/dependency-graph",
+      options?.signal ? { signal: options.signal } : undefined,
+    );
+    const graph = parseWithFallback<DependencyGraph | null>(raw, DependencyGraphSchema, null, {
+      endpoint,
+    });
+    if (!graph) throw new Error(`${endpoint} returned a malformed response`);
+    return graph;
   }
 
   /** Batched variant — returns children for multiple parents in one request.

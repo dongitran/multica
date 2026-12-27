@@ -1,0 +1,35 @@
+{
+  "title": "Dépendances",
+  "show_finished": "Afficher les terminées",
+  "truncated": "Cet espace de travail compte trop de liens pour les afficher tous.",
+  "zoom": {
+    "in": "Zoomer",
+    "out": "Dézoomer",
+    "fit": "Ajuster à la largeur"
+  },
+  "state": {
+    "running": "En cours",
+    "ready": "Prête",
+    "waiting_one": "Attend {{count}} tâche",
+    "waiting_other": "Attend {{count}} tâches"
+  },
+  "chain": {
+    "title": "Commence à {{roots}}",
+    "done": "{{done}} sur {{total}} terminées",
+    "running": "{{count}} en cours",
+    "ready": "{{count}} prêtes",
+    "waiting": "{{count}} en attente"
+  },
+  "empty": {
+    "title": "Aucune tâche en attente",
+    "body": "Utilisez « Attendre une autre tâche » sur une tâche, ou répartissez les sous-tâches en étapes, pour voir la chaîne ici."
+  },
+  "finished": {
+    "title": "Toutes les chaînes sont terminées",
+    "body": "Activez « Afficher les terminées » pour les revoir."
+  },
+  "error": {
+    "title": "Impossible de charger les dépendances",
+    "retry": "Réessayer"
+  }
+}

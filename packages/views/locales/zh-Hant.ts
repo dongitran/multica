@@ -21,6 +21,7 @@ import zhHantChat from "./zh-Hant/chat.json";
 import zhHantModals from "./zh-Hant/modals.json";
 import zhHantRuntimes from "./zh-Hant/runtimes.json";
 import zhHantLayout from "./zh-Hant/layout.json";
+import zhHantDependencies from "./zh-Hant/dependencies.json";
 import zhHantUsage from "./zh-Hant/usage.json";
 import zhHantUi from "./zh-Hant/ui.json";
 import zhHantSquads from "./zh-Hant/squads.json";
@@ -49,6 +50,7 @@ const resources: LocaleResources = {
   modals: zhHantModals,
   runtimes: zhHantRuntimes,
   layout: zhHantLayout,
+  dependencies: zhHantDependencies,
   usage: zhHantUsage,
   ui: zhHantUi,
   squads: zhHantSquads,

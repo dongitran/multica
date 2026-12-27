@@ -21,6 +21,7 @@ import esChat from "./es/chat.json";
 import esModals from "./es/modals.json";
 import esRuntimes from "./es/runtimes.json";
 import esLayout from "./es/layout.json";
+import esDependencies from "./es/dependencies.json";
 import esUsage from "./es/usage.json";
 import esUi from "./es/ui.json";
 import esSquads from "./es/squads.json";
@@ -49,6 +50,7 @@ const resources: LocaleResources = {
   modals: esModals,
   runtimes: esRuntimes,
   layout: esLayout,
+  dependencies: esDependencies,
   usage: esUsage,
   ui: esUi,
   squads: esSquads,

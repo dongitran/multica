@@ -21,6 +21,7 @@ import frChat from "./fr/chat.json";
 import frModals from "./fr/modals.json";
 import frRuntimes from "./fr/runtimes.json";
 import frLayout from "./fr/layout.json";
+import frDependencies from "./fr/dependencies.json";
 import frUsage from "./fr/usage.json";
 import frUi from "./fr/ui.json";
 import frSquads from "./fr/squads.json";
@@ -49,6 +50,7 @@ const resources: LocaleResources = {
   modals: frModals,
   runtimes: frRuntimes,
   layout: frLayout,
+  dependencies: frDependencies,
   usage: frUsage,
   ui: frUi,
   squads: frSquads,

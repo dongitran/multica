@@ -21,6 +21,7 @@ import ptBRChat from "./pt-BR/chat.json";
 import ptBRModals from "./pt-BR/modals.json";
 import ptBRRuntimes from "./pt-BR/runtimes.json";
 import ptBRLayout from "./pt-BR/layout.json";
+import ptBRDependencies from "./pt-BR/dependencies.json";
 import ptBRUsage from "./pt-BR/usage.json";
 import ptBRUi from "./pt-BR/ui.json";
 import ptBRSquads from "./pt-BR/squads.json";
@@ -49,6 +50,7 @@ const resources: LocaleResources = {
   modals: ptBRModals,
   runtimes: ptBRRuntimes,
   layout: ptBRLayout,
+  dependencies: ptBRDependencies,
   usage: ptBRUsage,
   ui: ptBRUi,
   squads: ptBRSquads,

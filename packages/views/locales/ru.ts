@@ -21,6 +21,7 @@ import ruChat from "./ru/chat.json";
 import ruModals from "./ru/modals.json";
 import ruRuntimes from "./ru/runtimes.json";
 import ruLayout from "./ru/layout.json";
+import ruDependencies from "./ru/dependencies.json";
 import ruUsage from "./ru/usage.json";
 import ruUi from "./ru/ui.json";
 import ruSquads from "./ru/squads.json";
@@ -49,6 +50,7 @@ const resources: LocaleResources = {
   modals: ruModals,
   runtimes: ruRuntimes,
   layout: ruLayout,
+  dependencies: ruDependencies,
   usage: ruUsage,
   ui: ruUi,
   squads: ruSquads,

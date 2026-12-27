@@ -15,6 +15,7 @@
     "apps": "アプリ",
     "settings": "設定",
     "views": "ビュー",
+    "dependencies": "依存関係",
     "docs": "ドキュメント"
   },
   "tab": {

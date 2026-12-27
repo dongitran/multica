@@ -1,0 +1,35 @@
+{
+  "title": "Dependencias",
+  "show_finished": "Mostrar terminadas",
+  "truncated": "Este espacio de trabajo tiene demasiados vínculos para mostrarlos todos.",
+  "zoom": {
+    "in": "Acercar",
+    "out": "Alejar",
+    "fit": "Ajustar al ancho"
+  },
+  "state": {
+    "running": "En curso",
+    "ready": "Lista",
+    "waiting_one": "Espera {{count}} tarea",
+    "waiting_other": "Espera {{count}} tareas"
+  },
+  "chain": {
+    "title": "Empieza en {{roots}}",
+    "done": "{{done}} de {{total}} terminadas",
+    "running": "{{count}} en curso",
+    "ready": "{{count}} listas",
+    "waiting": "{{count}} en espera"
+  },
+  "empty": {
+    "title": "No hay tareas en espera",
+    "body": "Usa «Esperar a otra tarea» en una tarea, o reparte las subtareas en etapas, para ver la cadena aquí."
+  },
+  "finished": {
+    "title": "Todas las cadenas están terminadas",
+    "body": "Activa «Mostrar terminadas» para revisarlas."
+  },
+  "error": {
+    "title": "No se pudieron cargar las dependencias",
+    "retry": "Reintentar"
+  }
+}

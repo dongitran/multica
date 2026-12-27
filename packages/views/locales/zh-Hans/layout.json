@@ -15,6 +15,7 @@
     "apps": "应用",
     "settings": "设置",
     "views": "视图",
+    "dependencies": "依赖关系",
     "docs": "知识库"
   },
   "tab": {

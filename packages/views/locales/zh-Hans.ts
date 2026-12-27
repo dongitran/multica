@@ -21,6 +21,7 @@ import zhHansChat from "./zh-Hans/chat.json";
 import zhHansModals from "./zh-Hans/modals.json";
 import zhHansRuntimes from "./zh-Hans/runtimes.json";
 import zhHansLayout from "./zh-Hans/layout.json";
+import zhHansDependencies from "./zh-Hans/dependencies.json";
 import zhHansUsage from "./zh-Hans/usage.json";
 import zhHansUi from "./zh-Hans/ui.json";
 import zhHansSquads from "./zh-Hans/squads.json";
@@ -49,6 +50,7 @@ const resources: LocaleResources = {
   modals: zhHansModals,
   runtimes: zhHansRuntimes,
   layout: zhHansLayout,
+  dependencies: zhHansDependencies,
   usage: zhHansUsage,
   ui: zhHansUi,
   squads: zhHansSquads,
