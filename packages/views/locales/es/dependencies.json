@@ -13,8 +13,7 @@
     "waiting_one": "Espera {{count}} tarea",
     "waiting_other": "Espera {{count}} tareas"
   },
-  "chain": {
-    "title": "Empieza en {{roots}}",
+  "summary": {
     "open": "Abiertas: {{count}}",
     "done": "{{done}} de {{total}} terminadas",
     "running": "{{count}} en curso",

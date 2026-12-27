@@ -3,24 +3,24 @@
 import { useCallback, useId, useMemo, useState } from "react";
 import { cn } from "@multica/ui/lib/utils";
 import { DependencyCard } from "./dependency-card";
-import type { ChainLayout, PlacedEdge } from "./layout";
-import { blockersOf, dependentsOf, reachableFrom, type Chain } from "./model";
+import type { DiagramLayout, PlacedEdge } from "./layout";
+import { blockersOf, dependentsOf, reachableFrom, type Diagram } from "./model";
 
 /** The traced task, everything it waits for and everything waiting on it. */
-function useTrace(chain: Chain) {
+function useTrace(diagram: Diagram) {
   const [traced, setTraced] = useState<string | null>(null);
   const related = useMemo(() => {
     if (!traced) return null;
     return new Set([
       traced,
-      ...reachableFrom(blockersOf(chain.edges), traced),
-      ...reachableFrom(dependentsOf(chain.edges), traced),
+      ...reachableFrom(blockersOf(diagram.edges), traced),
+      ...reachableFrom(dependentsOf(diagram.edges), traced),
     ]);
-  }, [chain.edges, traced]);
+  }, [diagram.edges, traced]);
   return { related, setTraced };
 }
 
-function Edges({ layout, related }: { layout: ChainLayout; related: ReadonlySet<string> | null }) {
+function Edges({ layout, related }: { layout: DiagramLayout; related: ReadonlySet<string> | null }) {
   const id = useId();
   const marker = (edge: PlacedEdge) => `url(#${id}-${edge.cleared ? "cleared" : "pending"})`;
   return (
@@ -59,13 +59,13 @@ function Edges({ layout, related }: { layout: ChainLayout; related: ReadonlySet<
 
 interface DependencyCanvasProps {
   wsId: string;
-  chain: Chain;
-  layout: ChainLayout;
+  diagram: Diagram;
+  layout: DiagramLayout;
   zoom: number;
 }
 
-export function DependencyCanvas({ wsId, chain, layout, zoom }: DependencyCanvasProps) {
-  const { related, setTraced } = useTrace(chain);
+export function DependencyCanvas({ wsId, diagram, layout, zoom }: DependencyCanvasProps) {
+  const { related, setTraced } = useTrace(diagram);
   const onTrace = useCallback((taskId: string | null) => setTraced(taskId), [setTraced]);
   return (
     <div className="overflow-x-auto">

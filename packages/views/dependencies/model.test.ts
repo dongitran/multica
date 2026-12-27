@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { CARD_HEIGHT, layoutChain } from "./layout";
-import { buildChains, reduceEdges, taskState, withoutFinished, type StatusLookup } from "./model";
+import { CARD_HEIGHT, layoutDiagram } from "./layout";
+import { buildDiagram, reduceEdges, taskState, withoutFinished, type StatusLookup } from "./model";
 import { node, sampleGraph, waits } from "./test-graph";
 
 const statuses: StatusLookup = {
@@ -42,62 +42,66 @@ describe("taskState", () => {
   });
 });
 
-describe("buildChains", () => {
-  const chains = buildChains(sampleGraph, new Set(["MUL-2"]), statuses);
+describe("buildDiagram", () => {
+  const diagram = buildDiagram(sampleGraph, new Set(["MUL-2"]), statuses);
+  const identifiers = (tasks: typeof diagram.tasks) => tasks.map((task) => task.node.identifier);
 
-  it("splits unrelated waits into chains and puts unfinished work first", () => {
-    expect(chains.map((chain) => chain.tasks.map((task) => task.node.identifier))).toEqual([
-      ["MUL-1", "MUL-2", "MUL-3", "MUL-4"],
-      ["MUL-8", "MUL-9"],
-    ]);
-    expect(chains[0]?.roots).toEqual(["MUL-1"]);
+  it("puts unrelated waits on the same diagram, in identifier order", () => {
+    expect(identifiers(diagram.tasks)).toEqual(["MUL-1", "MUL-2", "MUL-3", "MUL-4", "MUL-8", "MUL-9"]);
+    expect(diagram.counts).toEqual({ total: 6, done: 3, running: 1, waiting: 2, ready: 0 });
   });
 
-  it("leaves finished tasks out and puts what they freed at the top", () => {
-    const [open, finished] = chains.map(withoutFinished);
-    expect(finished).toBeNull();
-    expect(open?.tasks.map((task) => task.node.identifier)).toEqual(["MUL-2", "MUL-3", "MUL-4"]);
-    expect(open?.roots).toEqual(["MUL-2"]);
-    expect(open?.counts).toEqual({ total: 3, done: 0, running: 1, waiting: 2, ready: 0 });
-    expect(pairs(open?.drawnEdges ?? [])).toEqual(["MUL-2>MUL-3", "MUL-3>MUL-4"]);
+  it("leaves finished tasks and their waits out", () => {
+    const open = withoutFinished(diagram);
+    expect(identifiers(open.tasks)).toEqual(["MUL-2", "MUL-3", "MUL-4"]);
+    expect(open.counts).toEqual({ total: 3, done: 0, running: 1, waiting: 2, ready: 0 });
+    expect(pairs(open.drawnEdges)).toEqual(["MUL-2>MUL-3", "MUL-3>MUL-4"]);
   });
 
-  it("keeps open tasks of one chain together when the finished task linking them is left out", () => {
-    const [chain] = buildChains(
-      {
-        nodes: [node("A", { closed: true }), node("B"), node("C")],
-        edges: [waits("B", "A"), waits("C", "A")],
-        truncated: false,
-      },
-      new Set(),
-      statuses,
+  it("shows tasks as ready once what linked them has finished", () => {
+    const open = withoutFinished(
+      buildDiagram(
+        {
+          nodes: [node("A", { closed: true }), node("B"), node("C")],
+          edges: [waits("B", "A"), waits("C", "A")],
+          truncated: false,
+        },
+        new Set(),
+        statuses,
+      ),
     );
-    const open = withoutFinished(chain!);
-    expect(open?.roots).toEqual(["B", "C"]);
-    expect(open?.tasks.map((task) => task.state)).toEqual(["ready", "ready"]);
+    expect(open.edges).toEqual([]);
+    expect(open.tasks.map((task) => task.state)).toEqual(["ready", "ready"]);
   });
 
   it("counts every open blocker, including the ones not drawn", () => {
-    const tasks = new Map(chains[0]?.tasks.map((task) => [task.node.identifier, task]));
+    const tasks = new Map(diagram.tasks.map((task) => [task.node.identifier, task]));
     expect(tasks.get("MUL-4")).toMatchObject({ state: "waiting", openBlockerCount: 2 });
     expect(tasks.get("MUL-3")).toMatchObject({ state: "waiting", openBlockerCount: 1 });
     expect(tasks.get("MUL-2")).toMatchObject({ state: "running", openBlockerCount: 0 });
-    expect(chains[0]?.counts).toEqual({ total: 4, done: 1, running: 1, waiting: 2, ready: 0 });
   });
 
   it("treats a blocker the viewer cannot see as still blocking", () => {
-    const [chain] = buildChains(
+    const hidden = buildDiagram(
       { nodes: [node("A", { hidden_blocker_count: 1 })], edges: [], truncated: false },
       new Set(),
       statuses,
     );
-    expect(chain?.tasks[0]).toMatchObject({ state: "waiting", openBlockerCount: 1 });
+    expect(hidden.tasks[0]).toMatchObject({ state: "waiting", openBlockerCount: 1 });
+  });
+
+  it("ignores a wait whose other task is not on the diagram", () => {
+    const partial = buildDiagram(
+      { nodes: [node("B")], edges: [waits("B", "A")], truncated: true },
+      new Set(),
+      statuses,
+    );
+    expect(partial.edges).toEqual([]);
   });
 });
 
-describe("layoutChain", () => {
-  const [chain] = buildChains(sampleGraph, new Set(), statuses);
-  const layout = layoutChain(chain!);
+describe("layoutDiagram", () => {
+  const layout = layoutDiagram(buildDiagram(sampleGraph, new Set(), statuses));
   const at = new Map(layout.tasks.map((task) => [task.node.identifier, task]));
 
   it("places every task below what it waits for", () => {
@@ -107,7 +111,7 @@ describe("layoutChain", () => {
   });
 
   it("orders sibling tasks left to right by identifier", () => {
-    const [fork] = buildChains(
+    const fork = buildDiagram(
       {
         nodes: ["MUL-1", "MUL-2", "MUL-3", "MUL-10"].map((id) => node(id)),
         edges: [waits("MUL-10", "MUL-1"), waits("MUL-3", "MUL-1"), waits("MUL-2", "MUL-1")],
@@ -116,7 +120,7 @@ describe("layoutChain", () => {
       new Set(),
       statuses,
     );
-    const placed = layoutChain(fork!).tasks.filter((task) => task.node.identifier !== "MUL-1");
+    const placed = layoutDiagram(fork).tasks.filter((task) => task.node.identifier !== "MUL-1");
     expect(placed.sort((a, b) => a.x - b.x).map((task) => task.node.identifier)).toEqual([
       "MUL-2",
       "MUL-3",
@@ -130,14 +134,31 @@ describe("layoutChain", () => {
       [waits("MUL-5", "MUL-3"), waits("MUL-5", "MUL-4")],
       [waits("MUL-5", "MUL-4"), waits("MUL-5", "MUL-3")],
     ]) {
-      const [join] = buildChains(
+      const join = buildDiagram(
         { nodes: ["MUL-3", "MUL-4", "MUL-5"].map((id) => node(id)), edges, truncated: false },
         new Set(),
         statuses,
       );
-      const roots = layoutChain(join!).tasks.filter((task) => task.node.identifier !== "MUL-5");
+      const roots = layoutDiagram(join).tasks.filter((task) => task.node.identifier !== "MUL-5");
       expect(roots.sort((a, b) => a.x - b.x).map((task) => task.node.identifier)).toEqual(["MUL-3", "MUL-4"]);
     }
+  });
+
+  it("puts what waits for nothing on the first row, each other task below its lowest blocker", () => {
+    // MUL-6 also waits for nothing, but only the end of the long path waits for it.
+    const uneven = buildDiagram(
+      {
+        nodes: ["MUL-1", "MUL-2", "MUL-3", "MUL-4", "MUL-6"].map((id) => node(id)),
+        edges: [waits("MUL-2", "MUL-1"), waits("MUL-3", "MUL-2"), waits("MUL-4", "MUL-3"), waits("MUL-4", "MUL-6")],
+        truncated: false,
+      },
+      new Set(),
+      statuses,
+    );
+    const y = new Map(layoutDiagram(uneven).tasks.map((task) => [task.node.identifier, task.y]));
+    expect(y.get("MUL-6")).toBe(y.get("MUL-1"));
+    const rows = [...new Set(y.values())].sort((a, b) => a - b);
+    expect(["MUL-1", "MUL-2", "MUL-3", "MUL-4"].map((id) => rows.indexOf(y.get(id) ?? 0))).toEqual([0, 1, 2, 3]);
   });
 
   it("draws reduced edges and marks the ones a finished blocker cleared", () => {
@@ -145,6 +166,7 @@ describe("layoutChain", () => {
       ["MUL-1->MUL-2", true],
       ["MUL-2->MUL-3", false],
       ["MUL-3->MUL-4", false],
+      ["MUL-8->MUL-9", true],
     ]);
     expect(layout.width).toBeGreaterThan(0);
     expect(layout.height).toBeGreaterThan(CARD_HEIGHT * 4);

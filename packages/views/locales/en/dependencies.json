@@ -13,8 +13,7 @@
     "waiting_one": "Waiting for {{count}} task",
     "waiting_other": "Waiting for {{count}} tasks"
   },
-  "chain": {
-    "title": "Starts at {{roots}}",
+  "summary": {
     "open": "{{count}} open",
     "done": "{{done}} of {{total}} done",
     "running": "{{count}} working",

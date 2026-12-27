@@ -12,8 +12,7 @@
     "ready": "시작 가능",
     "waiting_other": "태스크 {{count}}개 대기 중"
   },
-  "chain": {
-    "title": "시작: {{roots}}",
+  "summary": {
     "open": "미완료 {{count}}개",
     "done": "{{total}}개 중 {{done}}개 완료",
     "running": "작업 중 {{count}}개",

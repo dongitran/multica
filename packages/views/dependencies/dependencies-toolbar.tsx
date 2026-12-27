@@ -14,7 +14,7 @@ import {
 interface DependenciesToolbarProps {
   showFinished: boolean;
   onShowFinishedChange: (next: boolean) => void;
-  /** null while each chain fits itself to the page. */
+  /** null while the diagram fits itself to the page. */
   zoom: number | null;
   onZoomChange: (next: number | null) => void;
 }

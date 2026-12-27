@@ -222,7 +222,7 @@ Choose **Wait for another task** to add a blocker that must end before this issu
 - Full lists, tables, boards and swimlanes show **Waiting on issues** when an unfinished issue has open prerequisites and its status allows automatic starts. Hover over the label to see the prerequisites and what happens when they end.
 - Use the **Relationships → Blocked** filter (or `multica issue list --blocked`) to find all unfinished issues with open prerequisites, including those in parked statuses. Blockers in private projects or projects a guest cannot see are counted as restricted prerequisites without revealing their titles.
 
-**Dependencies**, listed under **Views** in the Work panel, draws the chains of waiting issues in the workspace from top to bottom: blockers above, the work they hold up below. Each card shows whether the issue is being worked on, is ready to start or how many issues it still waits for; hover or focus a card to trace its chain. Finished issues are left out, so work that no longer waits for anything moves to the top; turn on **Show finished** to include them, with each chain's progress.
+**Dependencies**, listed under **Views** in the Work panel, draws every wait in the workspace in one diagram: issues that wait for nothing on the first row, and each other issue below what it waits for. Each card shows whether the issue is being worked on, is ready to start or how many issues it still waits for; hover or focus a card to trace its chain. Finished issues are left out, so work that no longer waits for anything moves to the top; turn on **Show finished** to include them, with the overall progress.
 
 ### Mark as duplicate
 
