@@ -42,25 +42,23 @@ export interface StatusLookup {
 
 type Adjacency = Map<string, string[]>;
 
+function append<T>(groups: Map<string, T[]>, key: string, value: T): void {
+  const group = groups.get(key);
+  if (group) group.push(value);
+  else groups.set(key, [value]);
+}
+
 /** blocker id → ids of the tasks waiting for it. */
 export function dependentsOf(edges: readonly DependencyEdge[]): Adjacency {
   const out: Adjacency = new Map();
-  for (const edge of edges) {
-    const list = out.get(edge.blocker_issue_id);
-    if (list) list.push(edge.issue_id);
-    else out.set(edge.blocker_issue_id, [edge.issue_id]);
-  }
+  for (const edge of edges) append(out, edge.blocker_issue_id, edge.issue_id);
   return out;
 }
 
 /** waiting task id → ids of its blockers. */
 export function blockersOf(edges: readonly DependencyEdge[]): Adjacency {
   const out: Adjacency = new Map();
-  for (const edge of edges) {
-    const list = out.get(edge.issue_id);
-    if (list) list.push(edge.blocker_issue_id);
-    else out.set(edge.issue_id, [edge.blocker_issue_id]);
-  }
+  for (const edge of edges) append(out, edge.issue_id, edge.blocker_issue_id);
   return out;
 }
 
@@ -198,15 +196,12 @@ export function buildChains(
 ): Chain[] {
   const keys = componentKeys(graph);
   const nodes = new Map<string, DependencyNode[]>();
-  for (const node of graph.nodes) {
-    const key = keys.get(node.id) as string;
-    nodes.set(key, [...(nodes.get(key) ?? []), node]);
-  }
+  for (const node of graph.nodes) append(nodes, keys.get(node.id) as string, node);
   const edges = new Map<string, DependencyEdge[]>();
   for (const edge of graph.edges) {
     const key = keys.get(edge.issue_id);
     if (key === undefined || keys.get(edge.blocker_issue_id) !== key) continue;
-    edges.set(key, [...(edges.get(key) ?? []), edge]);
+    append(edges, key, edge);
   }
   return [...nodes.entries()]
     .map(([key, members]) => toChain(members, edges.get(key) ?? [], runningIds, statuses))
