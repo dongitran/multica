@@ -15,6 +15,7 @@
   },
   "chain": {
     "title": "Commence à {{roots}}",
+    "open": "Ouvertes : {{count}}",
     "done": "{{done}} sur {{total}} terminées",
     "running": "{{count}} en cours",
     "ready": "{{count}} prêtes",
@@ -23,10 +24,6 @@
   "empty": {
     "title": "Aucune tâche en attente",
     "body": "Utilisez « Attendre une autre tâche » sur une tâche, ou répartissez les sous-tâches en étapes, pour voir la chaîne ici."
-  },
-  "finished": {
-    "title": "Toutes les chaînes sont terminées",
-    "body": "Activez « Afficher les terminées » pour les revoir."
   },
   "error": {
     "title": "Impossible de charger les dépendances",

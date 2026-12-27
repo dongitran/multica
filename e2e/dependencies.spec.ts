@@ -25,14 +25,23 @@ test("user can follow a chain of waiting tasks and watch it advance", async ({ p
     });
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.getByRole("link", { name: "Dependencies", exact: true }).click();
+    // The way in sits among the views, below Subscribed and above All views.
+    const row = (name: RegExp) => page.getByRole("link", { name }).first();
+    const rowTop = async (name: RegExp) => (await row(name).boundingBox())?.y ?? 0;
+    await expect(row(/^Dependencies$/)).toBeVisible();
+    expect(await rowTop(/^Subscribed/)).toBeLessThan(await rowTop(/^Dependencies$/));
+    expect(await rowTop(/^Dependencies$/)).toBeLessThan(await rowTop(/^All views/));
+    await row(/^Dependencies$/).click();
     await expect(page).toHaveURL(new RegExp(`/${slug}/dependencies$`));
-    await expect(page.getByRole("heading", { name: `Starts at ${schema.identifier}` })).toBeVisible();
+    await expect(page.getByRole("heading", { name: `Starts at ${service.identifier}` })).toBeVisible();
 
     const card = (issue: { identifier: string }) => page.getByTestId(`dependency-task-${issue.identifier}`);
-    await expect(card(schema)).toHaveAttribute("data-state", "done");
     await expect(card(screens)).toHaveAttribute("data-state", "waiting");
     await expect(card(release).getByText("Waiting for 2 tasks")).toBeVisible();
+    // Finished tasks stay out until asked for.
+    await expect(card(schema)).toHaveCount(0);
+    await page.getByRole("switch", { name: "Show finished" }).click();
+    await expect(card(schema)).toHaveAttribute("data-state", "done");
 
     // Blockers sit above what they hold up.
     const top = async (issue: { identifier: string }) => (await card(issue).boundingBox())?.y ?? 0;
@@ -40,9 +49,12 @@ test("user can follow a chain of waiting tasks and watch it advance", async ({ p
     expect(await top(service)).toBeLessThan(await top(screens));
     expect(await top(screens)).toBeLessThan(await top(release));
     await page.screenshot({ path: testInfo.outputPath("dependencies.png"), animations: "disabled" });
+    await page.getByRole("switch", { name: "Show finished" }).click();
+    await expect(card(schema)).toHaveCount(0);
 
-    // Finishing a blocker frees the tasks behind it without a reload.
+    // Finishing a blocker drops it and frees the tasks behind it, without a reload.
     await api.updateIssue(service.id, { status: "done" });
+    await expect(card(service)).toHaveCount(0);
     await expect(card(screens)).toHaveAttribute("data-state", "ready");
     await expect(card(mobile)).toHaveAttribute("data-state", "ready");
     await expect(card(release)).toHaveAttribute("data-state", "waiting");

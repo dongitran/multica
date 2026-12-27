@@ -52,11 +52,15 @@ export function layoutChain(chain: Chain): ChainLayout {
   for (const task of chain.tasks) {
     graph.setNode(task.node.id, { width: CARD_WIDTH, height: CARD_HEIGHT });
   }
-  // Tasks are in identifier order. dagre places siblings in the reverse of the
-  // order their edges were added, so add the highest identifier first.
+  // Tasks are in identifier order. dagre places cards of one row in the reverse
+  // of the order their edges were added, so add the highest identifiers first.
   const order = new Map(chain.tasks.map((task, index) => [task.node.id, index]));
   const position = (id: string) => order.get(id) ?? 0;
-  for (const edge of [...chain.drawnEdges].sort((a, b) => position(b.issue_id) - position(a.issue_id))) {
+  const edgesDescending = [...chain.drawnEdges].sort(
+    (a, b) =>
+      position(b.issue_id) - position(a.issue_id) || position(b.blocker_issue_id) - position(a.blocker_issue_id),
+  );
+  for (const edge of edgesDescending) {
     graph.setEdge(edge.blocker_issue_id, edge.issue_id);
   }
   layout(graph);

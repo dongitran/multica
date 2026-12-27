@@ -14,14 +14,17 @@ import (
 const listIssueDependencyEdges = `-- name: ListIssueDependencyEdges :many
 SELECT b.issue_id,b.blocker_issue_id,b.via
 FROM effective_issue_blocker b
+JOIN issue i ON i.id = b.issue_id AND i.workspace_id = b.workspace_id
 WHERE b.workspace_id = $1
+ AND ($2::boolean OR NOT (i.status IN ('done','cancelled') OR EXISTS(SELECT 1 FROM issue_status s WHERE s.workspace_id=i.workspace_id AND s.key=i.status AND s.category IN ('done','closed'))))
 ORDER BY b.issue_id,b.blocker_issue_id
-LIMIT $2
+LIMIT $3
 `
 
 type ListIssueDependencyEdgesParams struct {
-	WorkspaceID pgtype.UUID `json:"workspace_id"`
-	RowLimit    int32       `json:"row_limit"`
+	WorkspaceID   pgtype.UUID `json:"workspace_id"`
+	IncludeClosed bool        `json:"include_closed"`
+	RowLimit      int32       `json:"row_limit"`
 }
 
 type ListIssueDependencyEdgesRow struct {
@@ -30,10 +33,12 @@ type ListIssueDependencyEdgesRow struct {
 	Via            string      `json:"via"`
 }
 
-// Every wait of a workspace: manual blockers and earlier stages of the same
-// parent. The handler asks for one row past its limit to detect truncation.
+// The waits of a workspace: manual blockers and earlier stages of the same
+// parent. A finished issue waits for nothing anymore, so its waits are only
+// returned with include_closed: history would otherwise crowd out open work.
+// The handler asks for one row past its limit to detect truncation.
 func (q *Queries) ListIssueDependencyEdges(ctx context.Context, arg ListIssueDependencyEdgesParams) ([]ListIssueDependencyEdgesRow, error) {
-	rows, err := q.db.Query(ctx, listIssueDependencyEdges, arg.WorkspaceID, arg.RowLimit)
+	rows, err := q.db.Query(ctx, listIssueDependencyEdges, arg.WorkspaceID, arg.IncludeClosed, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}

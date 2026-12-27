@@ -8,10 +8,11 @@ import { issueKeys } from "./queries";
 export const dependencyGraphKey = (wsId: string) =>
   [...issueKeys.all(wsId), "dependency-graph"] as const;
 
-export function dependencyGraphOptions(wsId: string) {
+/** Without `includeClosed` the server leaves finished issues' waits out. */
+export function dependencyGraphOptions(wsId: string, includeClosed: boolean) {
   return queryOptions({
-    queryKey: dependencyGraphKey(wsId),
-    queryFn: ({ signal }) => api.getIssueDependencyGraph({ signal }),
+    queryKey: [...dependencyGraphKey(wsId), includeClosed],
+    queryFn: ({ signal }) => api.getIssueDependencyGraph({ includeClosed, signal }),
     // No realtime patch keeps this list current while the page is closed.
     staleTime: 0,
     refetchOnMount: "always",

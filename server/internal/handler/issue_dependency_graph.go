@@ -50,8 +50,9 @@ type IssueDependencyGraphResponse struct {
 	Truncated bool                          `json:"truncated"`
 }
 
-// GetIssueDependencyGraph returns every blocker edge of the workspace with the
-// issues at its ends, leaving out what the reader cannot see.
+// GetIssueDependencyGraph returns the blocker edges of the workspace with the
+// issues at their ends, leaving out what the reader cannot see. Edges of
+// finished issues are included only with include_closed=true.
 func (h *Handler) GetIssueDependencyGraph(w http.ResponseWriter, r *http.Request) {
 	workspaceID := h.resolveWorkspaceID(r)
 	wsUUID, ok := parseUUIDOrBadRequest(w, workspaceID, "workspace_id")
@@ -62,7 +63,8 @@ func (h *Handler) GetIssueDependencyGraph(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	resp, err := h.buildIssueDependencyGraph(r.Context(), wsUUID, hidden)
+	includeClosed := r.URL.Query().Get("include_closed") == "true"
+	resp, err := h.buildIssueDependencyGraph(r.Context(), wsUUID, hidden, includeClosed)
 	if err != nil {
 		if writeQueryCancellation(w, r, err) {
 			return
@@ -74,11 +76,12 @@ func (h *Handler) GetIssueDependencyGraph(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusOK, resp)
 }
 
-func (h *Handler) buildIssueDependencyGraph(ctx context.Context, workspaceID pgtype.UUID, hidden projectaccess.Hidden) (IssueDependencyGraphResponse, error) {
+func (h *Handler) buildIssueDependencyGraph(ctx context.Context, workspaceID pgtype.UUID, hidden projectaccess.Hidden, includeClosed bool) (IssueDependencyGraphResponse, error) {
 	resp := IssueDependencyGraphResponse{Nodes: []IssueDependencyNodeResponse{}, Edges: []IssueDependencyEdgeResponse{}}
 	edges, err := h.Queries.ListIssueDependencyEdges(ctx, db.ListIssueDependencyEdgesParams{
-		WorkspaceID: workspaceID,
-		RowLimit:    int32(issueDependencyGraphMaxEdges) + 1,
+		WorkspaceID:   workspaceID,
+		IncludeClosed: includeClosed,
+		RowLimit:      int32(issueDependencyGraphMaxEdges) + 1,
 	})
 	if err != nil {
 		return resp, fmt.Errorf("list dependency edges: %w", err)

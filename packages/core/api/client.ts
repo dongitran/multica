@@ -2752,11 +2752,13 @@ export class ApiClient {
   }
 
   async getIssueDependencyGraph(options?: {
+    /** Also return the waits of finished issues. */
+    includeClosed?: boolean;
     signal?: AbortSignal;
   }): Promise<DependencyGraph> {
     const endpoint = "GET /api/issues/dependency-graph";
     const raw = await this.fetch<unknown>(
-      "/api/issues/dependency-graph",
+      options?.includeClosed ? "/api/issues/dependency-graph?include_closed=true" : "/api/issues/dependency-graph",
       options?.signal ? { signal: options.signal } : undefined,
     );
     const graph = parseWithFallback<DependencyGraph | null>(raw, DependencyGraphSchema, null, {

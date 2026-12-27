@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { Button } from "@multica/ui/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@multica/ui/components/ui/empty";
@@ -10,7 +10,7 @@ import { useT } from "../i18n";
 import { CollectionPageHeader } from "../layout/collection-page";
 import { DependenciesToolbar } from "./dependencies-toolbar";
 import { DependencyChain } from "./dependency-chain";
-import { isFinished } from "./model";
+import { withoutFinished } from "./model";
 import { useChains } from "./use-chains";
 import { useWidth } from "./use-width";
 
@@ -28,9 +28,12 @@ function Notice({ title, body, children }: { title: string; body?: string; child
 
 function Chains({ wsId, showFinished, zoom }: { wsId: string; showFinished: boolean; zoom: number | null }) {
   const { t } = useT("dependencies");
-  const { chains, truncated, isPending, isError, retry } = useChains(wsId);
+  const { chains, includesClosed, truncated, isPending, isError, retry } = useChains(wsId, showFinished);
   const { ref, width } = useWidth();
-  const shown = showFinished ? chains : chains.filter((chain) => !isFinished(chain));
+  const shown = useMemo(
+    () => (includesClosed ? chains : chains.map(withoutFinished).filter((chain) => chain !== null)),
+    [chains, includesClosed],
+  );
 
   if (isPending) return <Skeleton className="m-4 h-64" />;
   if (isError) {
@@ -42,16 +45,20 @@ function Chains({ wsId, showFinished, zoom }: { wsId: string; showFinished: bool
       </Notice>
     );
   }
-  if (chains.length === 0) return <Notice title={t(($) => $.empty.title)} body={t(($) => $.empty.body)} />;
-  if (shown.length === 0) {
-    return <Notice title={t(($) => $.finished.title)} body={t(($) => $.finished.body)} />;
-  }
+  if (shown.length === 0) return <Notice title={t(($) => $.empty.title)} body={t(($) => $.empty.body)} />;
   return (
     <div className="flex flex-col gap-4 p-4">
       {truncated && <p role="status" className="text-caption text-warning">{t(($) => $.truncated)}</p>}
       <div ref={ref} className="flex flex-col gap-4">
         {shown.map((chain) => (
-          <DependencyChain key={chain.id} wsId={wsId} chain={chain} zoom={zoom} width={width} />
+          <DependencyChain
+            key={chain.id}
+            wsId={wsId}
+            chain={chain}
+            showFinished={includesClosed}
+            zoom={zoom}
+            width={width}
+          />
         ))}
       </div>
     </div>

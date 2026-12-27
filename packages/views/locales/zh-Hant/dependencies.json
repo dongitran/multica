@@ -14,6 +14,7 @@
   },
   "chain": {
     "title": "起點：{{roots}}",
+    "open": "{{count}} 個未完成",
     "done": "已完成 {{done}}/{{total}}",
     "running": "{{count}} 個執行中",
     "ready": "{{count}} 個可開始",
@@ -22,10 +23,6 @@
   "empty": {
     "title": "沒有正在等待的任務",
     "body": "在任務上使用「等待其他任務」，或為子任務劃分階段，鏈條就會顯示在這裡。"
-  },
-  "finished": {
-    "title": "所有鏈條都已完成",
-    "body": "開啟「顯示已完成」即可回顧。"
   },
   "error": {
     "title": "無法載入相依關係",

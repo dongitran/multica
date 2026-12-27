@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { CARD_HEIGHT, layoutChain } from "./layout";
-import { buildChains, isFinished, reduceEdges, taskState, type StatusLookup } from "./model";
+import { buildChains, reduceEdges, taskState, withoutFinished, type StatusLookup } from "./model";
 import { node, sampleGraph, waits } from "./test-graph";
 
 const statuses: StatusLookup = {
@@ -50,8 +50,31 @@ describe("buildChains", () => {
       ["MUL-1", "MUL-2", "MUL-3", "MUL-4"],
       ["MUL-8", "MUL-9"],
     ]);
-    expect(chains.map(isFinished)).toEqual([false, true]);
     expect(chains[0]?.roots).toEqual(["MUL-1"]);
+  });
+
+  it("leaves finished tasks out and puts what they freed at the top", () => {
+    const [open, finished] = chains.map(withoutFinished);
+    expect(finished).toBeNull();
+    expect(open?.tasks.map((task) => task.node.identifier)).toEqual(["MUL-2", "MUL-3", "MUL-4"]);
+    expect(open?.roots).toEqual(["MUL-2"]);
+    expect(open?.counts).toEqual({ total: 3, done: 0, running: 1, waiting: 2, ready: 0 });
+    expect(pairs(open?.drawnEdges ?? [])).toEqual(["MUL-2>MUL-3", "MUL-3>MUL-4"]);
+  });
+
+  it("keeps open tasks of one chain together when the finished task linking them is left out", () => {
+    const [chain] = buildChains(
+      {
+        nodes: [node("A", { closed: true }), node("B"), node("C")],
+        edges: [waits("B", "A"), waits("C", "A")],
+        truncated: false,
+      },
+      new Set(),
+      statuses,
+    );
+    const open = withoutFinished(chain!);
+    expect(open?.roots).toEqual(["B", "C"]);
+    expect(open?.tasks.map((task) => task.state)).toEqual(["ready", "ready"]);
   });
 
   it("counts every open blocker, including the ones not drawn", () => {
@@ -99,6 +122,22 @@ describe("layoutChain", () => {
       "MUL-3",
       "MUL-10",
     ]);
+  });
+
+  it("orders tasks that hold up the same task left to right by identifier", () => {
+    // Both orders of the waits, as the server sorts them by id and not by number.
+    for (const edges of [
+      [waits("MUL-5", "MUL-3"), waits("MUL-5", "MUL-4")],
+      [waits("MUL-5", "MUL-4"), waits("MUL-5", "MUL-3")],
+    ]) {
+      const [join] = buildChains(
+        { nodes: ["MUL-3", "MUL-4", "MUL-5"].map((id) => node(id)), edges, truncated: false },
+        new Set(),
+        statuses,
+      );
+      const roots = layoutChain(join!).tasks.filter((task) => task.node.identifier !== "MUL-5");
+      expect(roots.sort((a, b) => a.x - b.x).map((task) => task.node.identifier)).toEqual(["MUL-3", "MUL-4"]);
+    }
   });
 
   it("draws reduced edges and marks the ones a finished blocker cleared", () => {

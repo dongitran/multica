@@ -12,10 +12,13 @@ import type { Chain } from "./model";
 export const MIN_FIT_ZOOM = 0.6;
 const SHOWN_ROOTS = 3;
 
-function useChainSummary({ counts }: Chain): string {
+/** Progress is only known when finished tasks are loaded; otherwise count the open ones. */
+function useChainSummary({ counts }: Chain, showFinished: boolean): string {
   const { t } = useT("dependencies");
   return [
-    t(($) => $.chain.done, { done: counts.done, total: counts.total }),
+    showFinished
+      ? t(($) => $.chain.done, { done: counts.done, total: counts.total })
+      : t(($) => $.chain.open, { count: counts.total }),
     counts.running > 0 && t(($) => $.chain.running, { count: counts.running }),
     counts.ready > 0 && t(($) => $.chain.ready, { count: counts.ready }),
     counts.waiting > 0 && t(($) => $.chain.waiting, { count: counts.waiting }),
@@ -27,16 +30,17 @@ function useChainSummary({ counts }: Chain): string {
 interface DependencyChainProps {
   wsId: string;
   chain: Chain;
+  showFinished: boolean;
   /** The viewer's zoom, or null to fit the chain to `width`. */
   zoom: number | null;
   width: number;
 }
 
-export function DependencyChain({ wsId, chain, zoom, width }: DependencyChainProps) {
+export function DependencyChain({ wsId, chain, showFinished, zoom, width }: DependencyChainProps) {
   const { t } = useT("dependencies");
   const headingId = useId();
   const layout = useMemo(() => layoutChain(chain), [chain]);
-  const summary = useChainSummary(chain);
+  const summary = useChainSummary(chain, showFinished);
   const shownZoom =
     zoom ?? computeFitZoom(width, Number.MAX_SAFE_INTEGER, layout.width, layout.height, MIN_FIT_ZOOM, 1);
   const roots = chain.roots.slice(0, SHOWN_ROOTS).join(", ");
@@ -51,11 +55,13 @@ export function DependencyChain({ wsId, chain, zoom, width }: DependencyChainPro
           {title}
         </h2>
         <span className="text-caption text-muted-foreground">{summary}</span>
-        <Progress
-          aria-label={title}
-          value={chain.counts.total ? (chain.counts.done / chain.counts.total) * 100 : 0}
-          className="ml-auto w-40"
-        />
+        {showFinished && (
+          <Progress
+            aria-label={title}
+            value={chain.counts.total ? (chain.counts.done / chain.counts.total) * 100 : 0}
+            className="ml-auto w-40"
+          />
+        )}
       </header>
       <DependencyCanvas wsId={wsId} chain={chain} layout={layout} zoom={shownZoom} />
     </section>
