@@ -98,6 +98,21 @@ describe("DependenciesPage", () => {
     expect(card("MUL-5").style.top).toBe(card("MUL-1").style.top);
   });
 
+  it("zooms from the size the diagram is shown at, not from full size", async ({ onTestFinished }) => {
+    // jsdom lays nothing out: a narrow page makes the diagram shrink to fit.
+    const width = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(100);
+    onTestFinished(() => width.mockRestore());
+    renderPage();
+    const canvas = (await drawn("MUL-2")).parentElement;
+    expect(canvas?.style.transform).toBe("scale(0.6)");
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(canvas?.style.transform).toBe("scale(0.5)");
+    fireEvent.click(screen.getByRole("button", { name: "Fit to width" }));
+    expect(canvas?.style.transform).toBe("scale(0.6)");
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(canvas?.style.transform).toBe("scale(0.7)");
+  });
+
   it("dims everything outside the traced task's own path", async () => {
     getIssueDependencyGraph.mockResolvedValue({
       truncated: false,

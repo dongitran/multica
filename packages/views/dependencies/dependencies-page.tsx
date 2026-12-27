@@ -26,7 +26,14 @@ function Notice({ title, body, children }: { title: string; body?: string; child
   );
 }
 
-function Waits({ wsId, showFinished, zoom }: { wsId: string; showFinished: boolean; zoom: number | null }) {
+interface WaitsProps {
+  wsId: string;
+  showFinished: boolean;
+  zoom: number | null;
+  onFit: (zoom: number) => void;
+}
+
+function Waits({ wsId, showFinished, zoom, onFit }: WaitsProps) {
   const { t } = useT("dependencies");
   const { diagram, includesClosed, truncated, isPending, isError, retry } = useDiagram(wsId, showFinished);
   const { ref, width } = useWidth();
@@ -52,7 +59,14 @@ function Waits({ wsId, showFinished, zoom }: { wsId: string; showFinished: boole
     <div className="flex flex-col gap-4 p-4">
       {truncated && <p role="status" className="text-caption text-warning">{t(($) => $.truncated)}</p>}
       <div ref={ref}>
-        <DependencyDiagram wsId={wsId} diagram={shown} showFinished={includesClosed} zoom={zoom} width={width} />
+        <DependencyDiagram
+          wsId={wsId}
+          diagram={shown}
+          showFinished={includesClosed}
+          zoom={zoom}
+          onFit={onFit}
+          width={width}
+        />
       </div>
     </div>
   );
@@ -64,6 +78,7 @@ export function DependenciesPage() {
   const wsId = useWorkspaceId();
   const [showFinished, setShowFinished] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
+  const [fit, setFit] = useState(1);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <CollectionPageHeader
@@ -74,12 +89,13 @@ export function DependenciesPage() {
             showFinished={showFinished}
             onShowFinishedChange={setShowFinished}
             zoom={zoom}
+            fit={fit}
             onZoomChange={setZoom}
           />
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <Waits key={wsId} wsId={wsId} showFinished={showFinished} zoom={zoom} />
+        <Waits key={wsId} wsId={wsId} showFinished={showFinished} zoom={zoom} onFit={setFit} />
       </div>
     </div>
   );

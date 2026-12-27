@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Progress } from "@multica/ui/components/ui/progress";
 import { useT } from "../i18n";
 import { computeFitZoom } from "../issues/components/issue-tree-layout";
@@ -32,15 +32,17 @@ interface DependencyDiagramProps {
   showFinished: boolean;
   /** The viewer's zoom, or null to fit the diagram to `width`. */
   zoom: number | null;
+  /** Told the zoom that fits, so that the zoom buttons can step from it. */
+  onFit: (zoom: number) => void;
   width: number;
 }
 
-export function DependencyDiagram({ wsId, diagram, showFinished, zoom, width }: DependencyDiagramProps) {
+export function DependencyDiagram({ wsId, diagram, showFinished, zoom, onFit, width }: DependencyDiagramProps) {
   const { t } = useT("dependencies");
   const layout = useMemo(() => layoutDiagram(diagram), [diagram]);
   const summary = useSummary(diagram, showFinished);
-  const shownZoom =
-    zoom ?? computeFitZoom(width, Number.MAX_SAFE_INTEGER, layout.width, layout.height, MIN_FIT_ZOOM, 1);
+  const fit = computeFitZoom(width, Number.MAX_SAFE_INTEGER, layout.width, layout.height, MIN_FIT_ZOOM, 1);
+  useEffect(() => onFit(fit), [fit, onFit]);
 
   return (
     <div className="rounded-xl border border-surface-border">
@@ -54,7 +56,7 @@ export function DependencyDiagram({ wsId, diagram, showFinished, zoom, width }: 
           />
         )}
       </div>
-      <DependencyCanvas wsId={wsId} diagram={diagram} layout={layout} zoom={shownZoom} />
+      <DependencyCanvas wsId={wsId} diagram={diagram} layout={layout} zoom={zoom ?? fit} />
     </div>
   );
 }
