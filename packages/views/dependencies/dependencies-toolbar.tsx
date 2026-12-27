@@ -16,6 +16,8 @@ interface DependenciesToolbarProps {
   onShowFinishedChange: (next: boolean) => void;
   /** null while the diagram fits itself to the page. */
   zoom: number | null;
+  /** The zoom that fits, which is what is shown while `zoom` is null. */
+  fit: number;
   onZoomChange: (next: number | null) => void;
 }
 
@@ -23,10 +25,12 @@ export function DependenciesToolbar({
   showFinished,
   onShowFinishedChange,
   zoom,
+  fit,
   onZoomChange,
 }: DependenciesToolbarProps) {
   const { t } = useT("dependencies");
-  const step = (delta: number) => onZoomChange(clampTreeZoom((zoom ?? 1) + delta));
+  const shown = zoom ?? fit;
+  const step = (delta: number) => onZoomChange(clampTreeZoom(shown + delta));
   return (
     <>
       <label className="mr-2 flex items-center gap-2 text-caption text-muted-foreground">
@@ -35,14 +39,14 @@ export function DependenciesToolbar({
       </label>
       <IconButton
         label={t(($) => $.zoom.out)}
-        disabled={zoom !== null && zoom <= MIN_TREE_ZOOM}
+        disabled={shown <= MIN_TREE_ZOOM}
         onClick={() => step(-TREE_ZOOM_STEP)}
       >
         <Minus />
       </IconButton>
       <IconButton
         label={t(($) => $.zoom.in)}
-        disabled={zoom !== null && zoom >= MAX_TREE_ZOOM}
+        disabled={shown >= MAX_TREE_ZOOM}
         onClick={() => step(TREE_ZOOM_STEP)}
       >
         <Plus />
