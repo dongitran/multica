@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
+import type { DependencyGraph } from "../api/dependency-graph";
 import { useWSEvent } from "../realtime/hooks";
 import { issueKeys } from "./queries";
 
@@ -8,11 +9,19 @@ import { issueKeys } from "./queries";
 export const dependencyGraphKey = (wsId: string) =>
   [...issueKeys.all(wsId), "dependency-graph"] as const;
 
-/** Without `includeClosed` the server leaves finished issues' waits out. */
-export function dependencyGraphOptions(wsId: string, includeClosed: boolean) {
+/**
+ * Without `includeClosed` the server leaves finished issues' waits out.
+ * `workingIssueIds` are drawn too, even when nothing waits for them.
+ */
+export function dependencyGraphOptions(wsId: string, includeClosed: boolean, workingIssueIds: readonly string[] = []) {
   return queryOptions({
-    queryKey: [...dependencyGraphKey(wsId), includeClosed],
-    queryFn: ({ signal }) => api.getIssueDependencyGraph({ includeClosed, signal }),
+    queryKey: [...dependencyGraphKey(wsId), includeClosed, workingIssueIds],
+    // The answer says which set it is: a graph kept on screen while the next
+    // one loads must not be read as the one that was asked for.
+    queryFn: async ({ signal }): Promise<DependencyGraph & { includesClosed: boolean }> => ({
+      ...(await api.getIssueDependencyGraph({ includeClosed, workingIssueIds, signal })),
+      includesClosed: includeClosed,
+    }),
     // No realtime patch keeps this list current while the page is closed.
     staleTime: 0,
     refetchOnMount: "always",

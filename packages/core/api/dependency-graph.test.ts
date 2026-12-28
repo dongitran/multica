@@ -41,6 +41,17 @@ describe("ApiClient.getIssueDependencyGraph", () => {
     expect(fetchMock.mock.calls.map(([url]) => new URL(url).search)).toEqual(["", "?include_closed=true"]);
   });
 
+  it("names the issues being worked on, so they come back too", async () => {
+    const fetchMock = vi.fn(async (_url: string) => Response.json({ nodes: [], edges: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    await client().getIssueDependencyGraph({ workingIssueIds: [] });
+    await client().getIssueDependencyGraph({ includeClosed: true, workingIssueIds: ["a", "b"] });
+    expect(fetchMock.mock.calls.map(([url]) => new URL(url).search)).toEqual([
+      "",
+      "?include_closed=true&working_issue_ids=a%2Cb",
+    ]);
+  });
+
   it("rejects a response that is not a graph", async () => {
     serve({ nodes: "nope" });
     await expect(client().getIssueDependencyGraph()).rejects.toThrow("malformed");

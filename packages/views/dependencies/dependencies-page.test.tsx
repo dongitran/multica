@@ -98,6 +98,23 @@ describe("DependenciesPage", () => {
     expect(card("MUL-5").style.top).toBe(card("MUL-1").style.top);
   });
 
+  it("asks for the issues agents are working on and draws them with their parents", async () => {
+    getIssueDependencyGraph.mockResolvedValue({
+      truncated: false,
+      nodes: ["MUL-2", "MUL-7"].map((identifier) => node(identifier)),
+      edges: [{ issue_id: "MUL-7", blocker_issue_id: "MUL-2", via: "parent" }],
+    });
+    renderPage();
+    await waitFor(() =>
+      expect(getIssueDependencyGraph).toHaveBeenLastCalledWith(
+        expect.objectContaining({ workingIssueIds: ["MUL-2"] }),
+      ),
+    );
+    expect(await screen.findByText("2 open · 1 working · 1 ready")).toBeInTheDocument();
+    expect(card("MUL-2")).toHaveAttribute("data-state", "running");
+    expect(screen.getByTestId("dependency-edge-MUL-2->MUL-7")).toHaveAttribute("data-part", "true");
+  });
+
   it("zooms from the size the diagram is shown at, not from full size", async ({ onTestFinished }) => {
     // jsdom lays nothing out: a narrow page makes the diagram shrink to fit.
     const width = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(100);

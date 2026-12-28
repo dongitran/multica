@@ -1,5 +1,5 @@
 import { Graph, layout } from "@dagrejs/dagre";
-import type { Diagram, DiagramTask } from "./model";
+import { isPartLink, type Diagram, type DiagramTask } from "./model";
 
 export const CARD_WIDTH = 240;
 export const CARD_HEIGHT = 80;
@@ -19,6 +19,8 @@ export interface PlacedEdge {
   path: string;
   /** The blocker is done, so this wait no longer holds anything back. */
   cleared: boolean;
+  /** Joins a sub-issue to its parent: not a wait. */
+  part: boolean;
 }
 
 export interface DiagramLayout {
@@ -80,12 +82,14 @@ export function layoutDiagram(diagram: Diagram): DiagramLayout {
     const from = byId.get(edge.blocker_issue_id);
     const to = byId.get(edge.issue_id);
     if (!from || !to) return [];
+    const part = isPartLink(edge);
     return [{
       id: `${from.node.id}->${to.node.id}`,
       from: from.node.id,
       to: to.node.id,
       path: curve(from, to),
-      cleared: from.node.closed,
+      cleared: !part && from.node.closed,
+      part,
     }];
   });
   const label = graph.graph();

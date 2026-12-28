@@ -2754,11 +2754,17 @@ export class ApiClient {
   async getIssueDependencyGraph(options?: {
     /** Also return the waits of finished issues. */
     includeClosed?: boolean;
+    /** Also return these issues and their parents, even when nothing waits for them. */
+    workingIssueIds?: readonly string[];
     signal?: AbortSignal;
   }): Promise<DependencyGraph> {
     const endpoint = "GET /api/issues/dependency-graph";
+    const search = new URLSearchParams();
+    if (options?.includeClosed) search.set("include_closed", "true");
+    if (options?.workingIssueIds?.length) search.set("working_issue_ids", options.workingIssueIds.join(","));
+    const query = search.toString();
     const raw = await this.fetch<unknown>(
-      options?.includeClosed ? "/api/issues/dependency-graph?include_closed=true" : "/api/issues/dependency-graph",
+      query ? `/api/issues/dependency-graph?${query}` : "/api/issues/dependency-graph",
       options?.signal ? { signal: options.signal } : undefined,
     );
     const graph = parseWithFallback<DependencyGraph | null>(raw, DependencyGraphSchema, null, {

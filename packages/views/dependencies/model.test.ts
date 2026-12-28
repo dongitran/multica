@@ -33,6 +33,7 @@ describe("taskState", () => {
   it.each([
     ["done", node("A", { closed: true }), 0, false, "done"],
     ["running even while blocked", node("A"), 1, true, "running"],
+    ["running even when finished", node("A", { closed: true }), 0, true, "running"],
     ["waiting on an open blocker", node("A"), 1, false, "waiting"],
     ["ready to start", node("A"), 0, false, "ready"],
     ["parked in the backlog", node("A", { status: "backlog" }), 0, false, "open"],
@@ -97,6 +98,55 @@ describe("buildDiagram", () => {
       statuses,
     );
     expect(partial.edges).toEqual([]);
+  });
+});
+
+describe("working sub-issues", () => {
+  const partOf = (parent: string, child: string) => ({ issue_id: parent, blocker_issue_id: child, via: "parent" });
+  const graph = {
+    nodes: ["MUL-1", "MUL-2", "MUL-3", "MUL-4"].map((id) => node(id)),
+    edges: [waits("MUL-2", "MUL-1"), partOf("MUL-4", "MUL-2"), partOf("MUL-4", "MUL-3")],
+    truncated: false,
+  };
+  const diagram = buildDiagram(graph, new Set(["MUL-2", "MUL-3"]), statuses);
+  const tasks = new Map(diagram.tasks.map((task) => [task.node.identifier, task]));
+
+  it("joins a sub-issue to its parent without making the parent wait", () => {
+    expect(tasks.get("MUL-4")).toMatchObject({ openBlockerCount: 0, state: "ready" });
+    expect(diagram.counts).toEqual({ total: 4, done: 0, running: 2, waiting: 0, ready: 2 });
+    expect(pairs(diagram.drawnEdges)).toEqual(["MUL-1>MUL-2", "MUL-2>MUL-4", "MUL-3>MUL-4"]);
+  });
+
+  it("draws the parent below the sub-issue, on a link marked as such", () => {
+    const layout = layoutDiagram(diagram);
+    const y = new Map(layout.tasks.map((task) => [task.node.identifier, task.y]));
+    expect(y.get("MUL-4")).toBeGreaterThan(y.get("MUL-2") ?? 0);
+    expect(layout.edges.map((edge) => [edge.id, edge.part])).toEqual([
+      ["MUL-1->MUL-2", false],
+      ["MUL-2->MUL-4", true],
+      ["MUL-3->MUL-4", true],
+    ]);
+  });
+
+  it("leaves the link out when the waits already order the two", () => {
+    const ordered = buildDiagram(
+      {
+        nodes: ["MUL-1", "MUL-2", "MUL-3"].map((id) => node(id)),
+        edges: [waits("MUL-2", "MUL-1"), waits("MUL-3", "MUL-2"), partOf("MUL-3", "MUL-1"), partOf("MUL-1", "MUL-2")],
+        truncated: false,
+      },
+      new Set(),
+      statuses,
+    );
+    expect(pairs(ordered.drawnEdges)).toEqual(["MUL-1>MUL-2", "MUL-2>MUL-3"]);
+  });
+
+  it("keeps a finished task while an agent works on it", () => {
+    const rerun = withoutFinished(
+      buildDiagram({ nodes: [node("A", { closed: true })], edges: [], truncated: false }, new Set(["A"]), statuses),
+    );
+    expect(rerun.tasks.map((task) => task.state)).toEqual(["running"]);
+    expect(rerun.counts).toMatchObject({ total: 1, done: 1, running: 1 });
   });
 });
 

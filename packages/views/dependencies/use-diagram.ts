@@ -8,19 +8,28 @@ import { buildDiagram } from "./model";
 /** The workspace's waits, with the tasks agents are working on right now. */
 export function useDiagram(wsId: string, includeClosed: boolean) {
   useDependencyGraphRealtime(wsId);
-  // Switching the toggle keeps the drawn diagram until the other set arrives.
-  const graph = useQuery({ ...dependencyGraphOptions(wsId, includeClosed), placeholderData: keepPreviousData });
   const working = useQuery(workspaceWorkingAgentsOptions(wsId, "issue"));
+  // Sorted, so that the same set of issues is the same query.
+  const workingIds = useMemo(
+    () => [...new Set((working.data ?? []).flatMap((agent) => agent.issue_ids))].sort(),
+    [working.data],
+  );
+  const graph = useQuery({
+    ...dependencyGraphOptions(wsId, includeClosed, workingIds),
+    // Waiting for the working issues first spares drawing the diagram twice.
+    enabled: !working.isPending,
+    // The drawn diagram stays while the toggle or the working issues load another.
+    placeholderData: keepPreviousData,
+  });
   const { categoryOf, isParked } = useIssueStatuses(wsId);
   const diagram = useMemo(() => {
     if (!graph.data) return null;
-    const running = new Set((working.data ?? []).flatMap((agent) => agent.issue_ids));
-    return buildDiagram(graph.data, running, { categoryOf, isParked });
-  }, [graph.data, working.data, categoryOf, isParked]);
+    return buildDiagram(graph.data, new Set(workingIds), { categoryOf, isParked });
+  }, [graph.data, workingIds, categoryOf, isParked]);
   return {
     diagram,
     // Until the set with finished tasks arrives, the drawn one is still without.
-    includesClosed: includeClosed && !graph.isPlaceholderData,
+    includesClosed: includeClosed && (graph.data?.includesClosed ?? false),
     truncated: graph.data?.truncated ?? false,
     isPending: graph.isPending,
     isError: graph.isError && !graph.data,

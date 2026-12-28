@@ -72,7 +72,7 @@ function Waits({ wsId, showFinished, zoom, onFit }: WaitsProps) {
   );
 }
 
-/** Every wait in the workspace on one diagram, blockers above what they hold up. */
+/** Every wait in the workspace and every issue being worked on, on one diagram. */
 export function DependenciesPage() {
   const { t } = useT("dependencies");
   const wsId = useWorkspaceId();
