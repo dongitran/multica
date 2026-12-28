@@ -96,6 +96,34 @@ func TestIssueDependencyGraphLeavesOutFinishedWaits(t *testing.T) {
 	}
 }
 
+func TestIssueDependencyGraphAddsWorkingIssues(t *testing.T) {
+	parent := blockerTestIssue(t, map[string]any{"status": "in_progress"})
+	child := blockerTestIssue(t, map[string]any{"status": "todo", "parent_issue_id": parent.ID, "stage": 1})
+	idle := blockerTestIssue(t, map[string]any{"status": "todo", "parent_issue_id": parent.ID, "stage": 1})
+	alone := blockerTestIssue(t, map[string]any{"status": "in_progress"})
+
+	if _, ok := dependencyNodes(dependencyGraphAs(t, testUserID))[child.ID]; ok {
+		t.Fatal("a sub-issue nothing waits for is on the graph without being worked on")
+	}
+
+	graph := dependencyGraphAs(t, testUserID, "&working_issue_ids="+child.ID+","+alone.ID)
+	nodes := dependencyNodes(graph)
+	for _, id := range []string{parent.ID, child.ID, alone.ID} {
+		if _, ok := nodes[id]; !ok {
+			t.Fatalf("working issue or its parent %s is missing", id)
+		}
+	}
+	if _, ok := nodes[idle.ID]; ok {
+		t.Fatal("a sub-issue nobody is working on was added")
+	}
+	if got := dependencyVia(graph, parent.ID, child.ID); got != "parent" {
+		t.Fatalf("link from the sub-issue to its parent: via = %q", got)
+	}
+
+	req := asUser(newRequest(http.MethodGet, "/api/issues/dependency-graph?workspace_id="+testWorkspaceID+"&working_issue_ids=nope", nil), testUserID)
+	testutil.Call(t, testHandler.GetIssueDependencyGraph, req).Want(http.StatusBadRequest)
+}
+
 func TestIssueDependencyGraphHidesPrivateProjectIssues(t *testing.T) {
 	f := newPrivateProjectFixture(t)
 	ctx := context.Background()
@@ -119,6 +147,11 @@ func TestIssueDependencyGraphHidesPrivateProjectIssues(t *testing.T) {
 	}
 	if got := nodes[f.publicIssue].HiddenBlockerCount; got != 1 {
 		t.Fatalf("hidden blocker count = %d, want 1", got)
+	}
+
+	asked := dependencyNodes(dependencyGraphAs(t, f.outsider, "&working_issue_ids="+f.secretIssue))
+	if _, ok := asked[f.secretIssue]; ok {
+		t.Fatal("asking for a working issue reveals one from a private project")
 	}
 }
 

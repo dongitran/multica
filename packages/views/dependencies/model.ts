@@ -23,7 +23,7 @@ export interface DiagramCounts {
   ready: number;
 }
 
-/** Every task that waits or is waited for, and the waits between them. */
+/** Every task that waits, is waited for or is being worked on, and what joins them. */
 export interface Diagram {
   tasks: DiagramTask[];
   edges: DependencyEdge[];
@@ -38,6 +38,9 @@ export interface StatusLookup {
 }
 
 type Adjacency = Map<string, string[]>;
+
+/** A sub-issue being worked on, joined to its parent. It holds nothing back. */
+export const isPartLink = (edge: DependencyEdge) => edge.via === "parent";
 
 function append<T>(groups: Map<string, T[]>, key: string, value: T): void {
   const group = groups.get(key);
@@ -98,8 +101,9 @@ export function taskState(
   running: boolean,
   statuses: StatusLookup,
 ): TaskState {
-  if (node.closed) return "done";
+  // An agent can be at work on a finished task, on a follow-up comment for one.
   if (running) return "running";
+  if (node.closed) return "done";
   if (openBlockerCount > 0) return "waiting";
   const startsNext =
     statuses.categoryOf(node.status) === "unstarted" && !statuses.isParked(node.status);
@@ -115,7 +119,7 @@ function toTasks(
   const open = new Map(nodes.map((node) => [node.id, node.hidden_blocker_count]));
   const closed = new Set(nodes.filter((node) => node.closed).map((node) => node.id));
   for (const edge of edges) {
-    if (!closed.has(edge.blocker_issue_id)) {
+    if (!isPartLink(edge) && !closed.has(edge.blocker_issue_id)) {
       open.set(edge.issue_id, (open.get(edge.issue_id) ?? 0) + 1);
     }
   }
@@ -126,15 +130,24 @@ function toTasks(
   });
 }
 
+/** The waits worth drawing, and the sub-issue links the waits do not already order. */
+function edgesToDraw(edges: DependencyEdge[]): DependencyEdge[] {
+  const waits = edges.filter((edge) => !isPartLink(edge));
+  const dependents = dependentsOf(waits);
+  const ordered = (a: string, b: string) => reachableFrom(dependents, a).has(b) || reachableFrom(dependents, b).has(a);
+  const parts = edges.filter((edge) => isPartLink(edge) && !ordered(edge.blocker_issue_id, edge.issue_id));
+  return [...reduceEdges(waits), ...parts];
+}
+
 function assemble(tasks: DiagramTask[], edges: DependencyEdge[]): Diagram {
   const count = (state: TaskState) => tasks.filter((task) => task.state === state).length;
   return {
     tasks,
     edges,
-    drawnEdges: reduceEdges(edges),
+    drawnEdges: edgesToDraw(edges),
     counts: {
       total: tasks.length,
-      done: count("done"),
+      done: tasks.filter((task) => task.node.closed).length,
       running: count("running"),
       waiting: count("waiting"),
       ready: count("ready"),

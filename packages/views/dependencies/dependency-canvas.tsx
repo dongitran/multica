@@ -42,11 +42,14 @@ function Edges({ layout, related }: { layout: DiagramLayout; related: ReadonlySe
           key={edge.id}
           data-testid={`dependency-edge-${edge.id}`}
           data-cleared={edge.cleared || undefined}
+          data-part={edge.part || undefined}
           d={edge.path}
           fill="none"
-          strokeWidth={1.5}
-          strokeDasharray={edge.cleared ? "4 4" : undefined}
-          markerEnd={marker(edge)}
+          // A sub-issue's link to its parent is dotted and has no arrow.
+          strokeWidth={edge.part ? 2 : 1.5}
+          strokeDasharray={edge.part ? "0 6" : edge.cleared ? "4 4" : undefined}
+          strokeLinecap={edge.part ? "round" : undefined}
+          markerEnd={edge.part ? undefined : marker(edge)}
           className={cn(
             edge.cleared ? "stroke-muted-foreground/40" : "stroke-muted-foreground",
             related && !(related.has(edge.from) && related.has(edge.to)) && "opacity-20",
